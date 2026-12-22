@@ -198,7 +198,86 @@ const repoOpen = (queue: WorkQueue, repo: string) =>
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function runShift(cfg: Config, deps: ShiftDeps, shiftId: string, opts: { until?: number }): Promise<void> {
+type Payload = { repo: string; issue: SonarIssue; hint?: string };
+const fingerprint = (i: SonarIssue) => `${i.rule}|${i.file}|${i.message}`;
+const REVERT_REASONS: Record<string, string> = {
+  checks: "the repository checks failed after the change",
+  verifier_rejected: "the verifier rejected the diff",
+  no_change: "no file was changed",
+  tirion_failed: "the edit run failed or timed out",
+  scope: "files outside the issue file were changed"
+};
+
+/**
+ * One patrol round after the queue drains: rescan SonarQube (the shift branch once it has been analysed,
+ * else the default branch), queue issues not seen before (including ones our own fixes introduced),
+ * and retry each reverted issue once with the reason it was reverted. Returns the number of new jobs.
+ */
+async function patrol(cfg: Config, deps: ShiftDeps, s: ReturnType<typeof openShift>, log: Log, round: number): Promise<number> {
+  const items = s.queue.list();
+  const outcome = new Map<string, { kind: string; reason?: string; detail?: string }>();
+  const flagged = new Set<string>();
+  for (const e of log.read()) {
+    if (e.type === "issue.done") outcome.set(String(e.issue), e.outcome as { kind: string; reason?: string });
+    if (e.type === "issue.referee_open") flagged.add(String(e.issue));
+  }
+  const perRepo: Record<string, { read: string; open: number; fresh: number; retries: number; stillOpen: number }> = {};
+  let total = 0;
+  for (const [repo, r] of Object.entries(s.meta().repos)) {
+    const target = cfg.targets.find((t) => t.repo === repo);
+    const mine = items.filter((i) => i.tenantId === repo).map((i) => ({ key: i.idempotencyKey, p: i.payload as unknown as Payload }));
+    const branch = r.after?.scanOk ? r.branch : undefined;
+    let open: SonarIssue[];
+    try {
+      open = await deps.sonar.issues(r.projectKey, branch);
+    } catch (err) {
+      log.append({ type: "repo.patrol_failed", repo, round, error: String((err as Error)?.message ?? err).slice(0, 500) });
+      continue;
+    }
+    const tried = new Map<string, number>();
+    for (const m of mine) if (!m.key.endsWith("#retry")) tried.set(fingerprint(m.p.issue), (tried.get(fingerprint(m.p.issue)) ?? 0) + 1);
+    const seenNow = new Map<string, number>();
+    let fresh = 0;
+    let retries = 0;
+    let stillOpen = 0;
+    const cap = target?.maxIssues ?? 40;
+    for (const issue of orderIssues(open)) {
+      const fp = fingerprint(issue);
+      const n = (seenNow.get(fp) ?? 0) + 1;
+      seenNow.set(fp, n);
+      if (n > (tried.get(fp) ?? 0)) {
+        if (fresh >= cap) continue;
+        s.queue.enqueue({ tenantId: repo, idempotencyKey: issue.key, kind: "issue", payload: { repo, issue }, maxAttempts: 2 });
+        fresh++;
+        continue;
+      }
+      const prev = mine.find((m) => !m.key.endsWith("#retry") && fingerprint(m.p.issue) === fp && n === 1);
+      if (!prev) continue;
+      const last = outcome.get(prev.key);
+      if (last?.kind === "kept" && branch) {
+        stillOpen++;
+        if (!flagged.has(prev.key)) log.append({ type: "issue.referee_open", repo, round, issue: prev.key, rule: issue.rule, file: issue.file });
+      }
+      const retryKey = `${prev.key}#retry`;
+      if (last?.kind !== "reverted" || mine.some((m) => m.key === retryKey)) continue;
+      const why = REVERT_REASONS[last.reason ?? ""] ?? `it was reverted (${last.reason ?? "unknown"})`;
+      const hint = `Previous attempt was reverted because ${why}. Try a different, smaller approach.`;
+      s.queue.enqueue({ tenantId: repo, idempotencyKey: retryKey, kind: "issue", payload: { repo, issue: prev.p.issue, hint }, maxAttempts: 1 });
+      retries++;
+    }
+    perRepo[repo] = { read: branch ?? "default branch", open: open.length, fresh, retries, stillOpen };
+    if (fresh + retries > 0) {
+      const m = s.meta();
+      m.repos[repo] = { ...m.repos[repo], finishedAt: undefined };
+      s.saveMeta(m);
+      total += fresh + retries;
+    }
+  }
+  log.append({ type: "shift.patrol", round, jobs: total, repos: perRepo });
+  return total;
+}
+
+export async function runShift(cfg: Config, deps: ShiftDeps, shiftId: string, opts: { until?: number; patrolMs?: number }): Promise<void> {
   const s = openShift(cfg.stateDir, shiftId);
   const log = shiftLog(cfg, shiftId);
   const pidFile = join(s.dir, "shift.pid");
@@ -252,15 +331,24 @@ export async function runShift(cfg: Config, deps: ShiftDeps, shiftId: string, op
       const lease = s.queue.lease(WORKER);
       if (!lease) {
         const waiting = s.queue.list({ state: "queued" });
-        if (waiting.length === 0) break;
+        if (waiting.length === 0) {
+          if (opts.until === undefined || !opts.patrolMs) break;
+          // Queue drained before the deadline: wrap up, wait, then patrol for new or retryable issues.
+          for (const repo of Object.keys(s.meta().repos)) if (!repoOpen(s.queue, repo)) await finishRepo(cfg, deps, s, log, repo);
+          await sleep(Math.max(0, Math.min(opts.patrolMs, opts.until - Date.now())));
+          if (Date.now() >= opts.until) continue;
+          const round = log.read().filter((e) => e.type === "shift.patrol").length + 1;
+          await patrol(cfg, deps, s, log, round);
+          continue;
+        }
         const next = Math.min(...waiting.map((i) => i.notBefore ?? Date.now()));
         await sleep(Math.max(250, Math.min(next - Date.now(), 30_000)));
         continue;
       }
-      const { repo, issue } = lease.item.payload as unknown as { repo: string; issue: SonarIssue };
+      const { repo, issue, hint } = lease.item.payload as unknown as Payload;
       const r = meta.repos[repo];
       try {
-        await processIssue({ repo, dir: r.dir, branch: r.branch, issue, gate: r.gate }, pipeline);
+        await processIssue({ repo, dir: r.dir, branch: r.branch, issue, gate: r.gate, hint }, pipeline);
         s.queue.complete(lease.leaseId);
       } catch (err) {
         log.append({ type: "issue.error", repo, issue: issue.key, error: String((err as Error)?.stack ?? err).slice(0, 1500) });

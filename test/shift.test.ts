@@ -139,6 +139,52 @@ describe("shift", () => {
     expect(orphan.killed || orphan.exitCode !== null || orphan.signalCode !== null).toBe(true);
   });
 
+  it("patrol retries a reverted issue once, with the reason, until the deadline", async () => {
+    const root = tmp();
+    const deps = scoped(fakeDeps({ n: 2, markDir: join(root, "m") }));
+    const prompts: string[] = [];
+    const tirion = deps.tirion;
+    deps.tirion = async (o) => {
+      prompts.push(o.prompt);
+      return tirion(o);
+    };
+    let f1Checks = 0;
+    deps.checks = async () => {
+      const k1 = prompts.at(-1)?.includes("issue K1") ?? false;
+      if (k1 && f1Checks++ === 0) return { test: { ok: false, ms: 1, tail: "1 failing test" } };
+      return { test: { ok: true, ms: 1, tail: "" } };
+    };
+    await planShift(cfgFor(root), deps, "S1");
+    await runShift(cfgFor(root), deps, "S1", { until: Date.now() + 1500, patrolMs: 50 });
+    const k1 = prompts.filter((p) => p.includes("issue K1"));
+    expect(k1.length).toBe(2);
+    expect(k1[1]).toContain("Previous attempt was reverted");
+    const { log } = openShift(join(root, "state"), "S1");
+    const types = log.read().map((e) => e.type);
+    expect(types).toContain("shift.patrol");
+    expect(log.read().find((e) => e.type === "shift.end")?.reason).toBe("deadline");
+  });
+
+  it("patrol picks up issues that appear on the shift branch after the push", async () => {
+    const root = tmp();
+    const deps = scoped(fakeDeps({ n: 1, markDir: join(root, "m") }));
+    const base = deps.sonar.issues;
+    deps.sonar.issues = async (k, branch) => {
+      const list = await base(k, branch);
+      return branch ? [...list, { ...list[0], key: "K9", rule: "typescript:S1481", message: "new smell", file: "src/f1.ts" }] : list;
+    };
+    const prompts: string[] = [];
+    const tirion = deps.tirion;
+    deps.tirion = async (o) => {
+      prompts.push(o.prompt);
+      return tirion(o);
+    };
+    await planShift(cfgFor(root), deps, "S1");
+    await runShift(cfgFor(root), deps, "S1", { until: Date.now() + 1500, patrolMs: 50 });
+    expect(prompts.filter((p) => p.includes("issue K9")).length).toBe(1);
+    expect(deps.calls.push).toBe(2);
+  });
+
   it("stops at until", async () => {
     const root = tmp();
     const deps = scoped(fakeDeps({ n: 3, markDir: join(root, "m") }));

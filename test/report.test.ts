@@ -81,6 +81,24 @@ describe("report", () => {
     expect(md).toContain("push failed");
   });
 
+  it("patrol rounds add found issues to planned and show retries and referee results", () => {
+    const more: LoggedEvent[] = [
+      ...events.slice(0, -1),
+      { ts: at(20), type: "shift.patrol", round: 1, jobs: 2, repos: { kintsugi: { read: "graveyard-shift/2026-12-22", open: 30, fresh: 1, retries: 1, stillOpen: 1 } } },
+      { ts: at(20), type: "issue.referee_open", repo: "kintsugi", round: 1, issue: "K3", rule: "typescript:S1854", file: "src/b.ts" },
+      { ts: at(20, 30), type: "shift.patrol", round: 2, jobs: 0, repos: { kintsugi: { read: "graveyard-shift/2026-12-22", open: 30, fresh: 0, retries: 0, stillOpen: 1 } } },
+      done(21, "K2", { kind: "kept", sha: "fff0000", files: ["src/a.ts"] }),
+      events.at(-1) as LoggedEvent
+    ];
+    const s = summarize(more, meta, supervisor);
+    expect(s.repos[0].planned).toBe(5);
+    expect(s.patrol).toEqual({ rounds: 2, found: 1, retries: 1, refereeOpen: 1 });
+    expect(s.repos[0].kept).toBe(3);
+    expect(s.timeline.some((t) => t.what === "patrol round 1: SonarQube rescanned, 1 new issue queued, 1 reverted issue retried")).toBe(true);
+    expect(s.timeline.some((t) => t.what.startsWith("patrol round 2"))).toBe(false);
+    expect(renderMarkdown(s)).toContain("SonarQube still reports 1 kept fix");
+  });
+
   it("no secret-like strings in output", () => {
     const evil = [...events, done(18, "K8", { kind: "reverted", reason: "checks", detail: "token sqp_abcdef123 and sk-or-v1-99" })];
     const s = summarize(evil, meta, supervisor);

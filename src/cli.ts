@@ -14,6 +14,10 @@ function arg(name: string): string | undefined {
 
 export function realDeps(root: string): { cfg: ReturnType<typeof loadConfig>; deps: ShiftDeps } {
   const cfg = loadConfig(root);
+  const only = arg("only");
+  const max = arg("max");
+  if (only) cfg.targets = cfg.targets.filter((t) => only.split(",").includes(t.repo));
+  if (max) cfg.targets = cfg.targets.map((t) => ({ ...t, maxIssues: Number(max) }));
   for (const [k, v] of Object.entries(cfg.env)) if (process.env[k] === undefined) process.env[k] = v;
   // Public SonarQube Cloud projects can be read without a token; one is used when present.
   const token = cfg.env.SONAR_TOKEN ?? "";
@@ -34,6 +38,11 @@ export function realDeps(root: string): { cfg: ReturnType<typeof loadConfig>; de
     checks: runChecks,
     baseline
   };
+  if (process.argv.includes("--no-push")) {
+    // Dry runs: keep kept commits local, skip the push and the branch analysis wait.
+    deps.git = { ...deps.git, pushBranch: async () => {} };
+    deps.runScan = async () => ({ ok: false, output: "dry run: not pushed" });
+  }
   return { cfg, deps };
 }
 
@@ -49,7 +58,7 @@ async function main() {
     const hours = arg("hours");
     const until = arg("until") ? Date.parse(arg("until") as string) : hours ? Date.now() + Number(hours) * 3_600_000 : undefined;
     await planShift(cfg, deps, shiftId);
-    await runShift(cfg, deps, shiftId, { until });
+    await runShift(cfg, deps, shiftId, { until, patrolMs: Number(cfg.env.GS_PATROL_MIN ?? process.env.GS_PATROL_MIN ?? 30) * 60_000 });
   } else if (cmd === "report") {
     const { writeReport } = await import("./report.js");
     const out = writeReport(root, shiftId);

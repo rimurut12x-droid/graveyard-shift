@@ -30,7 +30,9 @@ export type Summary = {
   timeline: { at: string; what: string }[];
   costUsd: number;
   tirionRuns: number;
+  patrol: { rounds: number; found: number; retries: number; refereeOpen: number };
 };
+type PatrolRepo = { fresh?: number; retries?: number };
 
 const SECRET_LIKE = /\b(sqp|squ|sqa)_[A-Za-z0-9]+|\bsk-or-[A-Za-z0-9-]+|\bsk-[A-Za-z0-9]{20,}/g;
 const scrub = (s: string) => s.replace(SECRET_LIKE, "[redacted]");
@@ -50,6 +52,9 @@ function costOf(usage: unknown): number {
 }
 
 export function summarize(events: LoggedEvent[], meta: ShiftMeta, supervisor: string[] = []): Summary {
+  const patrols = events.filter((e) => e.type === "shift.patrol");
+  const patrolRepo = (repo: string, k: keyof PatrolRepo) =>
+    patrols.reduce((a, e) => a + Number((e.repos as Record<string, PatrolRepo> | undefined)?.[repo]?.[k] ?? 0), 0);
   const repos: RepoSummary[] = Object.values(meta.repos).map((r) => {
     // An issue re-run after a kill can finish twice: the last outcome is the true one.
     const lastByIssue = new Map<string, LoggedEvent>();
@@ -57,7 +62,7 @@ export function summarize(events: LoggedEvent[], meta: ShiftMeta, supervisor: st
     const doneEvents = [...lastByIssue.values()];
     const s: RepoSummary = {
       repo: r.repo,
-      planned: r.planned,
+      planned: r.planned + patrolRepo(r.repo, "fresh"),
       openIssues: r.openIssues,
       attempted: 0,
       kept: 0,
@@ -106,6 +111,12 @@ export function summarize(events: LoggedEvent[], meta: ShiftMeta, supervisor: st
     if (e.type === "repo.excluded") timeline.push({ at: e.ts, what: `${e.repo} not worked on: ${e.reason}` });
     if (e.type === "repo.plan_failed") timeline.push({ at: e.ts, what: `${e.repo} could not be planned: ${scrub(String(e.error)).slice(0, 120)}` });
     if (e.type === "shift.end") timeline.push({ at: e.ts, what: "shift ended" });
+    if (e.type === "shift.patrol" && Number(e.jobs) > 0) {
+      const rs = Object.values((e.repos ?? {}) as Record<string, PatrolRepo>);
+      const fresh = rs.reduce((a, r) => a + (r.fresh ?? 0), 0);
+      const retries = rs.reduce((a, r) => a + (r.retries ?? 0), 0);
+      timeline.push({ at: e.ts, what: `patrol round ${e.round}: SonarQube rescanned, ${plural(fresh, "new issue")} queued, ${retries} reverted issue${retries === 1 ? "" : "s"} retried` });
+    }
   }
   for (const line of supervisor) {
     const m = /^(\S+Z) (chaos-kill: kill -9.*|shift process died.*)$/.exec(line.trim());
@@ -131,7 +142,13 @@ export function summarize(events: LoggedEvent[], meta: ShiftMeta, supervisor: st
     wallClock: firstAt && lastAt ? duration(Date.parse(lastAt) - Date.parse(firstAt)) : "0 min",
     timeline,
     costUsd: tirion.reduce((a, e) => a + costOf(e.usage), 0),
-    tirionRuns: tirion.length
+    tirionRuns: tirion.length,
+    patrol: {
+      rounds: patrols.length,
+      found: sum((r) => patrolRepo(r.repo, "fresh")),
+      retries: sum((r) => patrolRepo(r.repo, "retries")),
+      refereeOpen: new Set(events.filter((e) => e.type === "issue.referee_open").map((e) => `${e.repo}/${e.issue}`)).size
+    }
   };
 }
 
@@ -150,7 +167,13 @@ export function renderMarkdown(s: Summary): string {
   out.push(`# Morning Report: shift ${s.shiftId}`, "", `**${headline(s)}**`, "");
   out.push(`- Wall clock: ${s.wallClock} (${s.firstAt ? utc(s.firstAt) : "?"} to ${s.lastAt ? utc(s.lastAt) : "?"})`);
   out.push(`- Issues: ${s.totals.planned} planned, ${s.totals.attempted} attempted by Tirion, ${s.totals.kept} kept, ${s.totals.reverted} reverted, ${s.totals.skipped} skipped by the triager`);
-  out.push(`- Tirion runs: ${s.tirionRuns}${s.costUsd > 0 ? `, reported cost $${s.costUsd.toFixed(2)}` : ""}`, "");
+  out.push(`- Tirion runs: ${s.tirionRuns}${s.costUsd > 0 ? `, reported cost $${s.costUsd.toFixed(2)}` : ""}`);
+  if (s.patrol.rounds > 0)
+    out.push(
+      `- Patrol: ${plural(s.patrol.rounds, "SonarQube rescan")} after the queue drained, ${plural(s.patrol.found, "new issue")} found, ${s.patrol.retries} reverted issue${s.patrol.retries === 1 ? "" : "s"} retried with the failure reason`,
+      `- Referee: SonarQube still reports ${plural(s.patrol.refereeOpen, "kept fix")} as open on the shift branch`
+    );
+  out.push("");
   out.push("## Repos", "", "| Repo | Kept | Reverted | Skipped | Bugs / Vulns / Smells before | after | Quality gate | Branch |", "| --- | --- | --- | --- | --- | --- | --- | --- |");
   for (const r of s.repos) {
     out.push(`| ${r.repo} | ${r.kept} of ${r.planned} | ${reasons(r)} | ${r.skipped} | ${smells(r.before)} | ${smells(r.after)} | ${gateLine(r)} | [compare](${r.compareUrl}) |`);

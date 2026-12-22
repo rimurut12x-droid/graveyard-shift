@@ -62,7 +62,7 @@ export async function runTirion(opts: {
   return once(base);
 }
 
-export function fixPrompt(issue: SonarIssue, brief: string): string {
+export function fixPrompt(issue: SonarIssue, brief: string, hint?: string): string {
   return [
     `Fix SonarQube issue ${issue.key} in this repository, and only that issue.`,
     ``,
@@ -72,6 +72,7 @@ export function fixPrompt(issue: SonarIssue, brief: string): string {
     issue.line !== undefined ? `Location: around line ${issue.line} (line numbers may have shifted slightly).` : `Location: file level.`,
     ``,
     `Plan from the triager: ${brief}`,
+    ...(hint ? [``, `Note: ${hint}`] : []),
     ``,
     `Rules:`,
     `- Change only ${issue.file}.`,

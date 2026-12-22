@@ -36,7 +36,7 @@ export type PipelineDeps = {
   tirionTimeoutS: number;
 };
 
-export type IssueJob = { repo: string; dir: string; branch: string; issue: SonarIssue; gate: CheckName[] };
+export type IssueJob = { repo: string; dir: string; branch: string; issue: SonarIssue; gate: CheckName[]; hint?: string };
 
 const SECRET_LIKE = /\b(sqp|squ|sqa)_[A-Za-z0-9]{16,}|\bsk-or-[A-Za-z0-9-]{16,}|\bsk-ant-[A-Za-z0-9-]{16,}|\bghp_[A-Za-z0-9]{20,}/;
 export function containsSecret(diff: string, secrets: readonly string[]): boolean {
@@ -97,7 +97,7 @@ export async function processIssue(job: IssueJob, deps: PipelineDeps): Promise<O
   deps.log.append({ type: "issue.triage", ...at, ...triage });
   if (!triage.attempt) return finish({ kind: "skipped", reason: triage.reason });
 
-  const t = await deps.tirion({ dir, prompt: fixPrompt(issue, triage.brief), timeoutS: deps.tirionTimeoutS });
+  const t = await deps.tirion({ dir, prompt: fixPrompt(issue, triage.brief, job.hint), timeoutS: deps.tirionTimeoutS });
   deps.log.append({
     type: "issue.tirion",
     ...at,
