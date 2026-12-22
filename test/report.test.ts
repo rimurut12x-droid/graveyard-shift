@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import type { LoggedEvent } from "../src/log.js";
+import { renderHtml, renderMarkdown, summarize } from "../src/report.js";
+import type { ShiftMeta } from "../src/shift.js";
+
+const counts = (s: number) => ({ bugs: 1, vulnerabilities: 0, code_smells: s, security_hotspots: 2 });
+const meta: ShiftMeta = {
+  shiftId: "2026-12-22",
+  startedAt: "2026-12-22T16:00:00.000Z",
+  branch: "graveyard-shift/2026-12-22",
+  repos: {
+    kintsugi: {
+      repo: "kintsugi", dir: "/w/kintsugi", branch: "graveyard-shift/2026-12-22", projectKey: "k",
+      gate: ["test", "build"], excluded: [], planned: 4, openIssues: 40,
+      before: { counts: counts(38), gate: { status: "ERROR", conditions: [] } },
+      after: { counts: counts(36), gate: { status: "OK", conditions: [] }, scanOk: true },
+      finishedAt: "2026-12-22T19:00:00.000Z"
+    }
+  }
+};
+const at = (h: number, m = 0) => new Date(Date.UTC(2026, 11, 22, h, m)).toISOString();
+const done = (h: number, key: string, outcome: unknown): LoggedEvent => ({ ts: at(h), type: "issue.done", repo: "kintsugi", issue: key, rule: "typescript:S1854", file: "src/a.ts", outcome });
+const events: LoggedEvent[] = [
+  { ts: at(16), type: "shift.planned", shiftId: "2026-12-22" },
+  { ts: at(16), type: "shift.start" },
+  { ts: at(16, 5), type: "issue.tirion", repo: "kintsugi", issue: "K1", usage: { cost_usd: 0.02 } },
+  done(16, "K1", { kind: "kept", sha: "abc1234", files: ["src/a.ts"] }),
+  done(17, "K2", { kind: "reverted", reason: "checks", detail: "test: 1 failed" }),
+  { ts: at(17, 30), type: "shift.resumed", inFlight: "K3", done: 2 },
+  done(18, "K3", { kind: "kept", sha: "def5678", files: ["src/b.ts"] }),
+  done(18, "K4", { kind: "skipped", reason: "generated file" }),
+  { ts: at(19), type: "repo.finished", repo: "kintsugi", kept: 2 },
+  { ts: at(23, 30), type: "shift.end", done: 4, dead: 0, left: 0 }
+];
+const supervisor = ["2026-12-22T17:29:58Z chaos-kill: kill -9 4242 (pull the plug)"];
+
+describe("report", () => {
+  it("summary counts match the sample log", () => {
+    const s = summarize(events, meta, supervisor);
+    const k = s.repos[0];
+    expect(k).toMatchObject({ repo: "kintsugi", planned: 4, attempted: 3, kept: 2, skipped: 1 });
+    expect(k.reverted).toEqual({ checks: 1 });
+    expect(s.totals).toMatchObject({ kept: 2, attempted: 3, planned: 4, repos: 1 });
+    expect(s.wallClock).toBe("7 h 30 min");
+    expect(s.costUsd).toBeCloseTo(0.02);
+    expect(k.compareUrl).toBe("https://github.com/rimurut12x-droid/kintsugi/compare/main...graveyard-shift/2026-12-22");
+  });
+
+  it("markdown headline uses computed numbers", () => {
+    const md = renderMarkdown(summarize(events, meta, supervisor));
+    expect(md).toContain("Overnight, Graveyard Shift fixed 2 of 4 SonarQube issues across 1 repo.");
+    expect(md).toContain("Every kept change passed the repo's own checks.");
+    expect(md).toContain("ERROR → OK");
+  });
+
+  it("report shows each resume with UTC time", () => {
+    const md = renderMarkdown(summarize(events, meta, supervisor));
+    expect(md).toContain("2026-12-22 17:29:58 UTC");
+    expect(md).toContain("2026-12-22 17:30:00 UTC");
+    expect(md).toMatch(/resumed.*K3/);
+  });
+
+  it("html escapes text and carries the same headline", () => {
+    const evil = [...events, done(18, "K9", { kind: "reverted", reason: "checks", detail: "<script>x</script>" })];
+    const html = renderHtml(summarize(evil, meta, supervisor));
+    expect(html).toContain("Graveyard Shift fixed 2 of 4");
+    expect(html).not.toContain("<script>x</script>");
+  });
+
+  it("no secret-like strings in output", () => {
+    const evil = [...events, done(18, "K8", { kind: "reverted", reason: "checks", detail: "token sqp_abcdef123 and sk-or-v1-99" })];
+    const s = summarize(evil, meta, supervisor);
+    const out = renderMarkdown(s) + renderHtml(s);
+    expect(out).not.toMatch(/sqp_[a-z0-9]+|sk-or-[a-z0-9-]+|squ_[a-z0-9]+/i);
+  });
+});

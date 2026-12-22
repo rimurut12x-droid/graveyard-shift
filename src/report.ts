@@ -1,0 +1,204 @@
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { createLog, type LoggedEvent } from "./log.js";
+import type { RepoMeta, ShiftMeta } from "./shift.js";
+
+type Outcome = { kind: "kept" | "reverted" | "skipped"; reason?: string; detail?: string; sha?: string };
+export type RepoSummary = {
+  repo: string;
+  planned: number;
+  openIssues: number;
+  attempted: number;
+  kept: number;
+  skipped: number;
+  reverted: Record<string, number>;
+  gate: string[];
+  excluded: string[];
+  before: RepoMeta["before"];
+  after?: RepoMeta["after"];
+  compareUrl: string;
+  keptList: { issue: string; rule: string; file: string; sha: string }[];
+  revertedList: { issue: string; rule: string; file: string; reason: string; detail: string }[];
+};
+export type Summary = {
+  shiftId: string;
+  repos: RepoSummary[];
+  totals: { repos: number; planned: number; attempted: number; kept: number; reverted: number; skipped: number };
+  firstAt?: string;
+  lastAt?: string;
+  wallClock: string;
+  timeline: { at: string; what: string }[];
+  costUsd: number;
+  tirionRuns: number;
+};
+
+const SECRET_LIKE = /\b(sqp|squ|sqa)_[A-Za-z0-9]+|\bsk-or-[A-Za-z0-9-]+|\bsk-[A-Za-z0-9]{20,}/g;
+const scrub = (s: string) => s.replace(SECRET_LIKE, "[redacted]");
+const utc = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 19)} UTC`;
+
+export function duration(ms: number): string {
+  const min = Math.round(ms / 60_000);
+  const h = Math.floor(min / 60);
+  return h > 0 ? `${h} h ${min % 60} min` : `${min} min`;
+}
+
+function costOf(usage: unknown): number {
+  if (!usage || typeof usage !== "object") return 0;
+  const u = usage as Record<string, unknown>;
+  for (const k of ["cost_usd", "costUsd", "cost", "total_cost_usd"]) if (typeof u[k] === "number") return u[k] as number;
+  return 0;
+}
+
+export function summarize(events: LoggedEvent[], meta: ShiftMeta, supervisor: string[] = []): Summary {
+  const repos: RepoSummary[] = Object.values(meta.repos).map((r) => {
+    const doneEvents = events.filter((e) => e.type === "issue.done" && e.repo === r.repo);
+    const s: RepoSummary = {
+      repo: r.repo,
+      planned: r.planned,
+      openIssues: r.openIssues,
+      attempted: 0,
+      kept: 0,
+      skipped: 0,
+      reverted: {},
+      gate: r.gate,
+      excluded: r.excluded.map((e) => e.name),
+      before: r.before,
+      after: r.after,
+      compareUrl: `https://github.com/rimurut12x-droid/${r.repo}/compare/main...${r.branch}`,
+      keptList: [],
+      revertedList: []
+    };
+    for (const e of doneEvents) {
+      const o = e.outcome as Outcome;
+      const base = { issue: String(e.issue), rule: String(e.rule), file: String(e.file) };
+      if (o.kind === "kept") {
+        s.kept++;
+        s.attempted++;
+        s.keptList.push({ ...base, sha: o.sha ?? "" });
+      } else if (o.kind === "reverted") {
+        s.attempted++;
+        const reason = o.reason ?? "unknown";
+        s.reverted[reason] = (s.reverted[reason] ?? 0) + 1;
+        s.revertedList.push({ ...base, reason, detail: scrub(String(o.detail ?? "")).slice(0, 300) });
+      } else s.skipped++;
+    }
+    return s;
+  });
+  const sum = (f: (r: RepoSummary) => number) => repos.reduce((a, r) => a + f(r), 0);
+  const timeline: { at: string; what: string }[] = [];
+  for (const e of events) {
+    if (e.type === "shift.start") timeline.push({ at: e.ts, what: "shift started" });
+    if (e.type === "shift.resumed") timeline.push({ at: e.ts, what: `process restarted, resumed with ${e.inFlight} (${e.done} issues already done, not redone)` });
+    if (e.type === "repo.finished") timeline.push({ at: e.ts, what: `${e.repo} finished: ${e.kept} kept, branch pushed and analysed` });
+    if (e.type === "shift.end") timeline.push({ at: e.ts, what: "shift ended" });
+  }
+  for (const line of supervisor) {
+    const m = /^(\S+Z) (chaos-kill: kill -9.*|shift process died.*)$/.exec(line.trim());
+    if (m) timeline.push({ at: new Date(m[1]).toISOString(), what: m[2].startsWith("chaos") ? "pull-the-plug: shift process killed with kill -9" : m[2] });
+  }
+  timeline.sort((a, b) => a.at.localeCompare(b.at));
+  const firstAt = events[0]?.ts;
+  const lastAt = events.at(-1)?.ts;
+  const tirion = events.filter((e) => e.type === "issue.tirion");
+  return {
+    shiftId: meta.shiftId,
+    repos,
+    totals: {
+      repos: repos.length,
+      planned: sum((r) => r.planned),
+      attempted: sum((r) => r.attempted),
+      kept: sum((r) => r.kept),
+      reverted: sum((r) => Object.values(r.reverted).reduce((a, b) => a + b, 0)),
+      skipped: sum((r) => r.skipped)
+    },
+    firstAt,
+    lastAt,
+    wallClock: firstAt && lastAt ? duration(Date.parse(lastAt) - Date.parse(firstAt)) : "0 min",
+    timeline,
+    costUsd: tirion.reduce((a, e) => a + costOf(e.usage), 0),
+    tirionRuns: tirion.length
+  };
+}
+
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+export function headline(s: Summary): string {
+  const first = `Overnight, Graveyard Shift fixed ${s.totals.kept} of ${s.totals.planned} SonarQube issues across ${plural(s.totals.repos, "repo")}.`;
+  return s.totals.kept > 0 ? `${first} Every kept change passed the repo's own checks.` : first;
+}
+const smells = (c?: { counts: { code_smells: number; bugs: number; vulnerabilities: number } }) =>
+  c ? `${c.counts.bugs} / ${c.counts.vulnerabilities} / ${c.counts.code_smells}` : "n/a";
+const gateLine = (r: RepoSummary) => `${r.before.gate.status} → ${r.after?.gate.status ?? "n/a"}`;
+const reasons = (r: RepoSummary) => Object.entries(r.reverted).map(([k, v]) => `${k} ${v}`).join(", ") || "none";
+
+export function renderMarkdown(s: Summary): string {
+  const out: string[] = [];
+  out.push(`# Morning Report: shift ${s.shiftId}`, "", `**${headline(s)}**`, "");
+  out.push(`- Wall clock: ${s.wallClock} (${s.firstAt ? utc(s.firstAt) : "?"} to ${s.lastAt ? utc(s.lastAt) : "?"})`);
+  out.push(`- Issues: ${s.totals.planned} planned, ${s.totals.attempted} attempted by Tirion, ${s.totals.kept} kept, ${s.totals.reverted} reverted, ${s.totals.skipped} skipped by the triager`);
+  out.push(`- Tirion runs: ${s.tirionRuns}${s.costUsd > 0 ? `, reported cost $${s.costUsd.toFixed(2)}` : ""}`, "");
+  out.push("## Repos", "", "| Repo | Kept | Reverted | Skipped | Bugs / Vulns / Smells before | after | Quality gate | Branch |", "| --- | --- | --- | --- | --- | --- | --- | --- |");
+  for (const r of s.repos) {
+    out.push(`| ${r.repo} | ${r.kept} of ${r.planned} | ${reasons(r)} | ${r.skipped} | ${smells(r.before)} | ${smells(r.after)} | ${gateLine(r)} | [compare](${r.compareUrl}) |`);
+  }
+  out.push("", "Gate checks per repo: " + s.repos.map((r) => `${r.repo} (${r.gate.join(", ") || "none"}${r.excluded.length ? `; already failing on main, not used: ${r.excluded.join(", ")}` : ""})`).join("; "), "");
+  out.push("## Night timeline (UTC)", "");
+  for (const t of s.timeline) out.push(`- ${utc(t.at)}: ${t.what}`);
+  out.push("", "## Kept changes", "");
+  for (const r of s.repos) for (const k of r.keptList) out.push(`- ${r.repo} \`${k.sha}\`: ${k.rule} in \`${k.file}\` (${k.issue})`);
+  out.push("", "## Reverted changes and why", "");
+  for (const r of s.repos) for (const k of r.revertedList) out.push(`- ${r.repo}: ${k.rule} in \`${k.file}\`: **${k.reason}**${k.detail ? `: ${k.detail.replace(/\n/g, " ")}` : ""}`);
+  out.push("", "Every number above comes from the shift's run log and from SonarQube Cloud analyses of main (before) and the shift branch (after).", "");
+  return out.join("\n");
+}
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+export function renderHtml(s: Summary): string {
+  const rows = s.repos
+    .map(
+      (r) => `<tr><td>${esc(r.repo)}</td><td class="num">${r.kept}<span class="of"> / ${r.planned}</span></td><td>${esc(reasons(r))}</td><td class="num">${r.skipped}</td><td class="num">${smells(r.before)}</td><td class="num">${smells(r.after)}</td><td><span class="gate ${esc(r.before.gate.status)}">${esc(r.before.gate.status)}</span> → <span class="gate ${esc(r.after?.gate.status ?? "na")}">${esc(r.after?.gate.status ?? "n/a")}</span></td><td><a href="${esc(r.compareUrl)}">branch</a></td></tr>`
+    )
+    .join("\n");
+  const timeline = s.timeline.map((t) => `<li><time>${esc(utc(t.at))}</time> ${esc(t.what)}</li>`).join("\n");
+  const reverted = s.repos
+    .flatMap((r) => r.revertedList.map((k) => `<li><b>${esc(k.reason)}</b> ${esc(r.repo)}: ${esc(k.rule)} in <code>${esc(k.file)}</code>${k.detail ? ` <span class="detail">${esc(k.detail)}</span>` : ""}</li>`))
+    .join("\n");
+  const kept = s.repos.flatMap((r) => r.keptList.map((k) => `<li><code>${esc(k.sha)}</code> ${esc(r.repo)}: ${esc(k.rule)} in <code>${esc(k.file)}</code></li>`)).join("\n");
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Morning Report: Graveyard Shift ${esc(s.shiftId)}</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<p class="eyebrow">Graveyard Shift · Morning Report · shift ${esc(s.shiftId)}</p>
+<h1>${esc(headline(s))}</h1>
+<section class="stats">
+<div><b>${s.totals.kept}</b><span>kept</span></div><div><b>${s.totals.reverted}</b><span>reverted</span></div><div><b>${s.totals.skipped}</b><span>skipped</span></div><div><b>${esc(s.wallClock)}</b><span>unattended</span></div><div><b>${s.timeline.filter((t) => t.what.startsWith("process restarted")).length}</b><span>crash resumes</span></div>
+</section>
+<h2>Repos</h2>
+<table><thead><tr><th>Repo</th><th>Kept</th><th>Reverted</th><th>Skipped</th><th>Bugs / Vulns / Smells before</th><th>after</th><th>Quality gate</th><th></th></tr></thead><tbody>
+${rows}
+</tbody></table>
+<h2>Night timeline (UTC)</h2><ol class="timeline">${timeline}</ol>
+<h2>Kept</h2><ul>${kept}</ul>
+<h2>Reverted, and why</h2><ul>${reverted}</ul>
+<p class="foot">Every number comes from the shift's run log and from SonarQube Cloud analyses of main (before) and the shift branch (after). Fixes by Tirion, orchestrated by Omega, refereed by SonarQube.</p>
+</main></body></html>
+`;
+}
+
+export function writeReport(root: string, shiftId: string): string[] {
+  const stateDir = join(root, "state", shiftId);
+  const meta = JSON.parse(readFileSync(join(stateDir, "meta.json"), "utf8")) as ShiftMeta;
+  const events = createLog(join(stateDir, "log.jsonl"), []).read();
+  const supPath = join(stateDir, "supervisor.log");
+  const supervisor = existsSync(supPath) ? readFileSync(supPath, "utf8").split("\n") : [];
+  const s = summarize(events, meta, supervisor);
+  const runDir = join(root, "runs", shiftId);
+  mkdirSync(runDir, { recursive: true });
+  mkdirSync(join(root, "site"), { recursive: true });
+  writeFileSync(join(runDir, "morning-report.md"), renderMarkdown(s));
+  copyFileSync(join(stateDir, "log.jsonl"), join(runDir, "log.jsonl"));
+  if (existsSync(supPath)) copyFileSync(supPath, join(runDir, "supervisor.log"));
+  writeFileSync(join(runDir, "summary.json"), `${JSON.stringify(s, null, 2)}\n`);
+  writeFileSync(join(root, "site", "index.html"), renderHtml(s));
+  return [join(runDir, "morning-report.md"), join(root, "site", "index.html")];
+}
