@@ -1,13 +1,89 @@
 {
   "sonarOrg": "rimurut12x-droid",
   "targets": [
-    { "repo": "tapesight", "sonarProjectKey": "rimurut12x-droid_tapesight", "deployKey": "tapesight_deploy", "maxIssues": 40 },
-    { "repo": "kintsugi", "sonarProjectKey": "rimurut12x-droid_kintsugi", "deployKey": "kintsugi_deploy", "maxIssues": 40 },
-    { "repo": "strikeline", "sonarProjectKey": "rimurut12x-droid_strikeline", "deployKey": "strikeline_deploy", "maxIssues": 40 },
-    { "repo": "stopgap", "sonarProjectKey": "rimurut12x-droid_stopgap", "deployKey": "stopgap_deploy", "maxIssues": 40 },
-    { "repo": "yoink-gift-swap", "sonarProjectKey": "rimurut12x-droid_yoink-gift-swap", "deployKey": "yoink_deploy", "maxIssues": 40 },
-    { "repo": "headcount", "sonarProjectKey": "rimurut12x-droid_headcount", "deployKey": "headcount_deploy", "maxIssues": 40 },
-    { "repo": "tickmark", "sonarProjectKey": "rimurut12x-droid_tickmark", "deployKey": "tickmark_deploy", "maxIssues": 40 },
-    { "repo": "oikos", "sonarProjectKey": "rimurut12x-droid_oikos", "deployKey": "oikos_deploy", "maxIssues": 40 }
+    {
+      "repo": "tapesight",
+      "sonarProjectKey": "rimurut12x-droid_tapesight",
+      "deployKey": "tapesight_deploy",
+      "maxIssues": 40
+    },
+    {
+      "repo": "kintsugi",
+      "sonarProjectKey": "rimurut12x-droid_kintsugi",
+      "deployKey": "kintsugi_deploy",
+      "maxIssues": 40
+    },
+    {
+      "repo": "strikeline",
+      "sonarProjectKey": "rimurut12x-droid_strikeline",
+      "deployKey": "strikeline_deploy",
+      "maxIssues": 40
+    },
+    {
+      "repo": "stopgap",
+      "sonarProjectKey": "rimurut12x-droid_stopgap",
+      "deployKey": "stopgap_deploy",
+      "maxIssues": 40
+    },
+    {
+      "repo": "yoink-gift-swap",
+      "sonarProjectKey": "rimurut12x-droid_yoink-gift-swap",
+      "deployKey": "yoink_deploy",
+      "maxIssues": 40
+    },
+    {
+      "repo": "headcount",
+      "sonarProjectKey": "rimurut12x-droid_headcount",
+      "deployKey": "headcount_deploy",
+      "maxIssues": 40
+    },
+    {
+      "repo": "tickmark",
+      "sonarProjectKey": "rimurut12x-droid_tickmark",
+      "deployKey": "tickmark_deploy",
+      "maxIssues": 40
+    },
+    {
+      "repo": "oikos",
+      "sonarProjectKey": "rimurut12x-droid_oikos",
+      "deployKey": "oikos_deploy",
+      "maxIssues": 40
+    },
+    {
+      "repo": "theseus",
+      "sonarProjectKey": "rimurut12x-droid_theseus",
+      "deployKey": "theseus_deploy",
+      "maxIssues": 40
+    },
+    {
+      "repo": "token-inbox",
+      "sonarProjectKey": "rimurut12x-droid_token-inbox",
+      "deployKey": "token_inbox_deploy",
+      "maxIssues": 40
+    },
+    {
+      "repo": "because",
+      "sonarProjectKey": "rimurut12x-droid_because",
+      "deployKey": "because_deploy",
+      "maxIssues": 40
+    },
+    {
+      "repo": "offangle",
+      "sonarProjectKey": "rimurut12x-droid_offangle",
+      "deployKey": "offangle_deploy",
+      "maxIssues": 40
+    },
+    {
+      "repo": "workings",
+      "sonarProjectKey": "rimurut12x-droid_workings",
+      "deployKey": "workings_deploy",
+      "maxIssues": 40
+    },
+    {
+      "repo": "elfworks",
+      "sonarProjectKey": "rimurut12x-droid_elfworks",
+      "deployKey": "elfworks_deploy",
+      "maxIssues": 40
+    }
   ]
 }
