@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { runProc } from "./proc.js";
 
 export type SonarIssue = {
   key: string;
@@ -19,6 +19,8 @@ export type Sonar = {
 };
 
 const PAGE = 500;
+/** issues/search refuses to page past 10,000 results. */
+export const SEARCH_CAP = 10_000;
 const METRICS = ["bugs", "vulnerabilities", "code_smells", "security_hotspots"] as const;
 
 export function createSonar(opts: { token: string; fetch?: typeof fetch; base?: string }): Sonar {
@@ -49,7 +51,7 @@ export function createSonar(opts: { token: string; fetch?: typeof fetch; base?: 
           const file = i.component.startsWith(prefix) ? i.component.slice(prefix.length) : i.component;
           out.push({ ...i, file });
         }
-        if (page.issues.length === 0 || out.length >= page.total) return out;
+        if (page.issues.length === 0 || out.length >= page.total || p * PAGE >= SEARCH_CAP) return out;
       }
     },
     async gate(projectKey, branch) {
@@ -70,7 +72,7 @@ export function createSonar(opts: { token: string; fetch?: typeof fetch; base?: 
   };
 }
 
-export function runScan(opts: {
+export async function runScan(opts: {
   dir: string;
   projectKey: string;
   org: string;
@@ -88,22 +90,15 @@ export function runScan(opts: {
     "-Dsonar.exclusions=**/node_modules/**,**/dist/**,**/coverage/**"
   ];
   if (opts.branch) args.push(`-Dsonar.branch.name=${opts.branch}`);
-  return new Promise((resolve) => {
-    const child = spawn("npx", args, {
-      cwd: opts.dir,
-      env: { ...process.env, SONAR_TOKEN: opts.token },
-      stdio: ["ignore", "pipe", "pipe"]
-    });
-    let output = "";
-    const keep = (b: Buffer) => {
-      output = (output + b.toString()).slice(-8000);
-    };
-    child.stdout.on("data", keep);
-    child.stderr.on("data", keep);
-    const timer = setTimeout(() => child.kill("SIGTERM"), opts.timeoutMs ?? 900_000);
-    child.on("close", (code) => {
-      clearTimeout(timer);
-      resolve({ ok: code === 0, output });
-    });
+  // Own process group: a timeout kills npx and the Java scanner under it.
+  const r = await runProc("npx", args, {
+    cwd: opts.dir,
+    env: { ...process.env, SONAR_TOKEN: opts.token },
+    timeoutMs: opts.timeoutMs ?? 900_000,
+    keep: 8000
   });
+  const output = `${r.stdout}\n${r.stderr}`.slice(-8000);
+  // A red quality gate makes the scanner exit non-zero, but the analysis itself succeeded.
+  const analysed = r.code === 0 || /QUALITY GATE STATUS: (FAILED|ERROR)/i.test(output);
+  return { ok: analysed && !r.timedOut, output };
 }

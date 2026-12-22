@@ -5,9 +5,9 @@ import type { Log } from "./log.js";
 import type { SonarIssue } from "./sonar.js";
 import { fixPrompt, type TirionResult } from "./tirion.js";
 
-export type RevertReason = "checks" | "scope" | "no_change" | "tirion_failed" | "verifier_rejected";
+export type RevertReason = "checks" | "scope" | "no_change" | "tirion_failed" | "verifier_rejected" | "secret";
 export type Outcome =
-  | { kind: "kept"; sha: string; files: string[] }
+  | { kind: "kept"; sha: string; files: string[]; recovered?: boolean }
   | { kind: "reverted"; reason: RevertReason; detail: string }
   | { kind: "skipped"; reason: string };
 
@@ -20,17 +20,32 @@ export type PipelineDeps = {
   crew: Crew;
   tirion: (opts: { dir: string; prompt: string; timeoutS: number }) => Promise<TirionResult>;
   git: {
-    resetClean(dir: string): Promise<void>;
-    changedFiles(dir: string): Promise<string[]>;
-    diffText(dir: string): Promise<string>;
+    restore(dir: string, branch: string, sha: string): Promise<void>;
+    head(dir: string): Promise<string>;
+    currentBranch(dir: string): Promise<string>;
+    findCommit(dir: string, issueKey: string): Promise<string>;
+    changedFiles(dir: string, base?: string): Promise<string[]>;
+    diffText(dir: string, base?: string): Promise<string>;
     commitAll(dir: string, message: string): Promise<string>;
   };
+  secrets: readonly string[];
+  /** Last known-good sha per repo (plan point or last kept commit). Everything after it is unchecked. */
+  anchors: { get(repo: string): string | undefined; set(repo: string, sha: string): void };
   checks: (dir: string, names: readonly CheckName[]) => Promise<Partial<Record<CheckName, CheckResult>>>;
   log: Log;
   tirionTimeoutS: number;
 };
 
-export type IssueJob = { repo: string; dir: string; issue: SonarIssue; gate: CheckName[] };
+export type IssueJob = { repo: string; dir: string; branch: string; issue: SonarIssue; gate: CheckName[] };
+
+const SECRET_LIKE = /\b(sqp|squ|sqa)_[A-Za-z0-9]{16,}|\bsk-or-[A-Za-z0-9-]{16,}|\bsk-ant-[A-Za-z0-9-]{16,}|\bghp_[A-Za-z0-9]{20,}/;
+export function containsSecret(diff: string, secrets: readonly string[]): boolean {
+  const added = diff
+    .split("\n")
+    .filter((l) => l.startsWith("+") && !l.startsWith("+++"))
+    .join("\n");
+  return secrets.some((s) => s.trim().length >= 8 && added.includes(s)) || SECRET_LIKE.test(added);
+}
 
 const FORBIDDEN = /(^|\/)(package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?)$/;
 
@@ -44,16 +59,9 @@ export function snippetAround(text: string, line: number | undefined, radius = 1
   return out.join("\n");
 }
 
-/** The issue file, plus at most one test file next to it for the same module. */
+/** Only the issue's own file may change: tests, manifests and other files are off limits. */
 export function inScope(issueFile: string, files: string[]): boolean {
-  const stem = basename(issueFile, extname(issueFile));
-  const dir = dirname(issueFile);
-  const extra = files.filter((f) => f !== issueFile);
-  if (files.some((f) => FORBIDDEN.test(f))) return false;
-  if (extra.length > 1) return false;
-  if (extra.length === 0) return true;
-  const other = extra[0];
-  return dirname(other) === dir && new RegExp(`^${stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\.(test|spec)\\.`).test(basename(other));
+  return files.length === 1 && files[0] === issueFile && !FORBIDDEN.test(issueFile);
 }
 
 export async function processIssue(job: IssueJob, deps: PipelineDeps): Promise<Outcome> {
@@ -63,13 +71,23 @@ export async function processIssue(job: IssueJob, deps: PipelineDeps): Promise<O
     deps.log.append({ type: "issue.done", ...at, outcome });
     return outcome;
   };
+  let base = "";
   const revert = async (reason: RevertReason, detail: string) => {
-    await deps.git.resetClean(dir);
+    await deps.git.restore(dir, job.branch, base);
     return finish({ kind: "reverted", reason, detail });
   };
 
   deps.log.append({ type: "issue.start", ...at, severity: issue.severity, message: issue.message, line: issue.line });
-  await deps.git.resetClean(dir);
+  await deps.git.restore(dir, job.branch, "HEAD");
+  // A previous process may have committed this fix and died before the queue recorded it.
+  const already = await deps.git.findCommit(dir, issue.key);
+  if (already) {
+    deps.anchors.set(job.repo, already);
+    return finish({ kind: "kept", sha: already, files: [], recovered: true });
+  }
+  // Drop anything after the last known-good point, e.g. a commit Tirion made before the process died.
+  await deps.git.restore(dir, job.branch, deps.anchors.get(job.repo) ?? "HEAD");
+  base = await deps.git.head(dir);
 
   const path = join(dir, issue.file);
   if (!existsSync(path)) return finish({ kind: "skipped", reason: "file_missing" });
@@ -92,7 +110,11 @@ export async function processIssue(job: IssueJob, deps: PipelineDeps): Promise<O
   });
   if (t.outcome !== "ok") return revert("tirion_failed", `${t.outcome} (exit ${t.exitCode})`);
 
-  const files = await deps.git.changedFiles(dir);
+  if ((await deps.git.head(dir)) !== base || (await deps.git.currentBranch(dir)) !== job.branch) {
+    deps.log.append({ type: "issue.gate", ...at, files: [], scope: false, checks: {}, note: "Tirion moved HEAD or switched branch" });
+    return revert("scope", "Tirion committed or switched branch itself");
+  }
+  const files = await deps.git.changedFiles(dir, base);
   if (files.length === 0) {
     deps.log.append({ type: "issue.gate", ...at, files, scope: true, checks: {} });
     return revert("no_change", "Tirion changed nothing");
@@ -100,6 +122,11 @@ export async function processIssue(job: IssueJob, deps: PipelineDeps): Promise<O
   if (!inScope(issue.file, files)) {
     deps.log.append({ type: "issue.gate", ...at, files, scope: false, checks: {} });
     return revert("scope", `changed ${files.join(", ")}`);
+  }
+  const before = await deps.git.diffText(dir, base);
+  if (containsSecret(before, deps.secrets)) {
+    deps.log.append({ type: "issue.gate", ...at, files, scope: true, checks: {}, note: "secret in diff" });
+    return revert("secret", "the change contains a credential");
   }
   const checks = await deps.checks(dir, job.gate);
   const passed = allPassed(checks);
@@ -115,11 +142,14 @@ export async function processIssue(job: IssueJob, deps: PipelineDeps): Promise<O
     return revert("checks", failed.map(([k, v]) => `${k}: ${v?.tail.split("\n").slice(-5).join(" | ")}`).join("; "));
   }
 
-  const diff = await deps.git.diffText(dir);
+  const diff = await deps.git.diffText(dir, base);
+  if (diff !== before) return revert("checks", "the tree changed while the checks ran");
   const verdict = await deps.crew.verify(issue, diff.slice(0, 20_000));
   deps.log.append({ type: "issue.verify", ...at, ...verdict, diffLines: diff.split("\n").length });
   if (!verdict.approve) return revert("verifier_rejected", verdict.reason);
+  if ((await deps.git.diffText(dir, base)) !== before) return revert("checks", "the tree changed after the checks");
 
   const sha = await deps.git.commitAll(dir, `fix(sonar): ${issue.rule} in ${issue.file}\n\nSonarQube issue ${issue.key}: ${issue.message}\nFixed by Tirion, checked by Graveyard Shift.`);
+  deps.anchors.set(job.repo, sha);
   return finish({ kind: "kept", sha, files });
 }

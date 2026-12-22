@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -65,13 +65,87 @@ describe("shift", () => {
     expect(log.read().filter((e) => e.type === "repo.finished")).toHaveLength(1);
   });
 
+  it("a repo without a passing test command is not a target", async () => {
+    const root = tmp();
+    const deps = scoped(fakeDeps({ n: 3, markDir: join(root, "m") }));
+    deps.baseline = async () => ({ gate: ["build"], excluded: [{ name: "test", tail: "1 failed" }], installFailed: false });
+    await planShift(cfgFor(root), deps, "S1");
+    const { queue, log } = openShift(join(root, "state"), "S1");
+    expect(queue.list()).toHaveLength(0);
+    expect(log.read().some((e) => e.type === "repo.excluded" && e.repo === "r")).toBe(true);
+  });
+
+  it("one failing target does not stop the others, and a rerun does not redo the good one", async () => {
+    const root = tmp();
+    const cfg = cfgFor(root);
+    cfg.targets = [
+      { repo: "bad", sonarProjectKey: "x", deployKey: "", maxIssues: 5 },
+      { repo: "r", sonarProjectKey: "p", deployKey: "", maxIssues: 5 }
+    ];
+    const deps = scoped(fakeDeps({ n: 2, markDir: join(root, "m") }));
+    let clones = 0;
+    const clone = deps.git.prepareClone;
+    deps.git.prepareClone = async (o) => {
+      clones++;
+      if (o.dir.endsWith("bad")) throw new Error("repository not found");
+      return clone(o);
+    };
+    await planShift(cfg, deps, "S1");
+    await planShift(cfg, deps, "S1");
+    const { queue, log, meta } = openShift(join(root, "state"), "S1");
+    expect(queue.list()).toHaveLength(2);
+    expect(Object.keys(meta().repos)).toEqual(["r"]);
+    expect(log.read().filter((e) => e.type === "repo.plan_failed")).toHaveLength(1);
+    expect(clones).toBe(2);
+  });
+
+  it("at the deadline, repos with kept changes are still pushed and scanned", async () => {
+    const root = tmp();
+    const deps = scoped(fakeDeps({ n: 3, markDir: join(root, "m") }));
+    await planShift(cfgFor(root), deps, "S1");
+    let n = 0;
+    const tirion = deps.tirion;
+    const stopAfterOne = Date.now() + 60_000;
+    deps.tirion = async (o) => {
+      n++;
+      return tirion(o);
+    };
+    // run one issue, then hit the deadline
+    const realNow = Date.now;
+    let calls = 0;
+    Date.now = () => (calls++ > 6 && n >= 1 ? stopAfterOne + 1 : realNow());
+    try {
+      await runShift(cfgFor(root), deps, "S1", { until: stopAfterOne });
+    } finally {
+      Date.now = realNow;
+    }
+    const { queue } = openShift(join(root, "state"), "S1");
+    expect(queue.list({ state: "queued" }).length).toBeGreaterThan(0);
+    expect(deps.calls.push).toBe(1);
+    expect(deps.calls.scan).toBe(1);
+  });
+
+  it("a restarted shift kills orphan children left by the dead one", async () => {
+    const root = tmp();
+    const deps = scoped(fakeDeps({ n: 1, markDir: join(root, "m") }));
+    await planShift(cfgFor(root), deps, "S1");
+    const orphan = spawn("sleep", ["30"], { detached: true, stdio: "ignore" });
+    const reg = join(root, "state", "S1", "children");
+    mkdirSync(reg, { recursive: true });
+    writeFileSync(join(reg, String(orphan.pid)), "");
+    const gone = new Promise((r) => orphan.once("exit", r));
+    await runShift(cfgFor(root), deps, "S1", {});
+    await gone;
+    expect(orphan.killed || orphan.exitCode !== null || orphan.signalCode !== null).toBe(true);
+  });
+
   it("stops at until", async () => {
     const root = tmp();
     const deps = scoped(fakeDeps({ n: 3, markDir: join(root, "m") }));
     await planShift(cfgFor(root), deps, "S1");
     await runShift(cfgFor(root), deps, "S1", { until: Date.now() - 1000 });
     const { log } = openShift(join(root, "state"), "S1");
-    expect(log.read().map((e) => e.type)).toEqual(["repo.planned", "shift.planned", "shift.start", "shift.end"]);
+    expect(log.read().map((e) => e.type)).toEqual(["repo.planned", "shift.planned", "shift.start", "repo.finished", "shift.end"]);
   });
 
   it("resume after SIGKILL does not redo finished jobs", async () => {

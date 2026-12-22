@@ -35,6 +35,16 @@ describe("sonar", () => {
     expect(calls.map((c) => new URL(c.url).searchParams.get("p"))).toEqual(["1", "2"]);
   });
 
+  it("issues stops at the 10,000 result cap of the search API", async () => {
+    const { fn, calls } = fakeFetch((url) => {
+      const p = Number(url.searchParams.get("p"));
+      return { total: 25_000, issues: Array.from({ length: 500 }, (_, i) => issue(i + (p - 1) * 500)) };
+    });
+    const list = await createSonar({ token: "t", fetch: fn }).issues("kintsugi");
+    expect(list).toHaveLength(10_000);
+    expect(calls).toHaveLength(20);
+  });
+
   it("issues strips project prefix into file", async () => {
     const { fn } = fakeFetch(() => ({ total: 1, issues: [issue(3)] }));
     const [one] = await createSonar({ token: "t", fetch: fn }).issues("kintsugi");

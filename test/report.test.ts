@@ -29,7 +29,7 @@ const events: LoggedEvent[] = [
   { ts: at(17, 30), type: "shift.resumed", inFlight: "K3", done: 2 },
   done(18, "K3", { kind: "kept", sha: "def5678", files: ["src/b.ts"] }),
   done(18, "K4", { kind: "skipped", reason: "generated file" }),
-  { ts: at(19), type: "repo.finished", repo: "kintsugi", kept: 2 },
+  { ts: at(19), type: "repo.finished", repo: "kintsugi", kept: 2, pushed: true, scanOk: true },
   { ts: at(23, 30), type: "shift.end", done: 4, dead: 0, left: 0 }
 ];
 const supervisor = ["2026-12-22T17:29:58Z chaos-kill: kill -9 4242 (pull the plug)"];
@@ -65,6 +65,20 @@ describe("report", () => {
     const html = renderHtml(summarize(evil, meta, supervisor));
     expect(html).toContain("Graveyard Shift fixed 2 of 4");
     expect(html).not.toContain("<script>x</script>");
+  });
+
+  it("an issue finished twice (re-run after a kill) is counted once, last outcome wins", () => {
+    const twice = [...events, done(19, "K2", { kind: "kept", sha: "aaa1111", files: [] })];
+    const k = summarize(twice, meta, supervisor).repos[0];
+    expect(k.kept).toBe(3);
+    expect(k.reverted).toEqual({});
+  });
+
+  it("timeline tells the truth about push and scan", () => {
+    const bad = events.map((e) => (e.type === "repo.finished" ? { ...e, pushed: false, scanOk: false } : e));
+    const md = renderMarkdown(summarize(bad, meta, supervisor));
+    expect(md).not.toContain("branch pushed and analysed");
+    expect(md).toContain("push failed");
   });
 
   it("no secret-like strings in output", () => {

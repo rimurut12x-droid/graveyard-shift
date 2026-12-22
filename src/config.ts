@@ -14,7 +14,7 @@ export type Config = {
 };
 
 export const DEFAULT_MODEL = "openrouter:deepseek/deepseek-v4-flash";
-const SECRET_KEYS = ["OPENROUTER_API_KEY", "SONAR_TOKEN"] as const;
+const SECRET_KEYS = ["OPENROUTER_API_KEY", "SONAR_TOKEN", "TIRION_VORTEX_TOKEN", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "DEEPSEEK_API_KEY", "GITHUB_TOKEN"] as const;
 
 export function parseEnvFile(text: string): Record<string, string> {
   const out: Record<string, string> = {};

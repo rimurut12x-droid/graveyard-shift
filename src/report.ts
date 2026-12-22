@@ -51,7 +51,10 @@ function costOf(usage: unknown): number {
 
 export function summarize(events: LoggedEvent[], meta: ShiftMeta, supervisor: string[] = []): Summary {
   const repos: RepoSummary[] = Object.values(meta.repos).map((r) => {
-    const doneEvents = events.filter((e) => e.type === "issue.done" && e.repo === r.repo);
+    // An issue re-run after a kill can finish twice: the last outcome is the true one.
+    const lastByIssue = new Map<string, LoggedEvent>();
+    for (const e of events) if (e.type === "issue.done" && e.repo === r.repo) lastByIssue.set(String(e.issue), e);
+    const doneEvents = [...lastByIssue.values()];
     const s: RepoSummary = {
       repo: r.repo,
       planned: r.planned,
@@ -89,7 +92,19 @@ export function summarize(events: LoggedEvent[], meta: ShiftMeta, supervisor: st
   for (const e of events) {
     if (e.type === "shift.start") timeline.push({ at: e.ts, what: "shift started" });
     if (e.type === "shift.resumed") timeline.push({ at: e.ts, what: `process restarted, resumed with ${e.inFlight} (${e.done} issues already done, not redone)` });
-    if (e.type === "repo.finished") timeline.push({ at: e.ts, what: `${e.repo} finished: ${e.kept} kept, branch pushed and analysed` });
+    if (e.type === "repo.finished") {
+      const tail =
+        Number(e.kept) === 0
+          ? "nothing to push"
+          : e.pushed === false
+            ? "push failed"
+            : e.scanOk === false
+              ? "branch pushed, SonarQube analysis failed"
+              : "branch pushed and analysed by SonarQube Cloud";
+      timeline.push({ at: e.ts, what: `${e.repo} finished: ${e.kept} kept, ${tail}` });
+    }
+    if (e.type === "repo.excluded") timeline.push({ at: e.ts, what: `${e.repo} not worked on: ${e.reason}` });
+    if (e.type === "repo.plan_failed") timeline.push({ at: e.ts, what: `${e.repo} could not be planned: ${scrub(String(e.error)).slice(0, 120)}` });
     if (e.type === "shift.end") timeline.push({ at: e.ts, what: "shift ended" });
   }
   for (const line of supervisor) {

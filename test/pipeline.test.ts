@@ -17,11 +17,25 @@ const issue: SonarIssue = {
   line: 2
 };
 
-function setup(over: { files?: string[]; checksOk?: boolean; approve?: boolean; attempt?: boolean; tirionOk?: boolean } = {}) {
+function setup(
+  over: {
+    files?: string[];
+    checksOk?: boolean;
+    approve?: boolean;
+    attempt?: boolean;
+    tirionOk?: boolean;
+    found?: string;
+    movedHead?: boolean;
+    diffs?: string[];
+    anchor?: string;
+  } = {}
+) {
   const dir = mkdtempSync(join(tmpdir(), "gs-pipe-"));
   mkdirSync(join(dir, "src"));
   writeFileSync(join(dir, "src", "a.ts"), "let x = 1;\nx = 2;\nexport const y = 3;\n");
   const log = createLog(join(dir, "log.jsonl"), []);
+  let headCalls = 0;
+  let diffCalls = 0;
   const crew: Crew = {
     triage: vi.fn(async () => ({ attempt: over.attempt ?? true, brief: "remove dead store", reason: "simple" })),
     verify: vi.fn(async () => ({ approve: over.approve ?? true, reason: "looks right" }))
@@ -36,16 +50,21 @@ function setup(over: { files?: string[]; checksOk?: boolean; approve?: boolean; 
       ms: 5
     })),
     git: {
-      resetClean: vi.fn(async () => {}),
+      restore: vi.fn(async () => {}),
+      head: vi.fn(async () => (over.movedHead && headCalls++ > 0 ? "moved" : "base0")),
+      currentBranch: vi.fn(async () => "gs"),
+      findCommit: vi.fn(async () => over.found ?? ""),
       changedFiles: vi.fn(async () => over.files ?? ["src/a.ts"]),
-      diffText: vi.fn(async () => "-x = 2;"),
+      diffText: vi.fn(async () => (over.diffs ? over.diffs[Math.min(diffCalls++, over.diffs.length - 1)] : "-x = 2;")),
       commitAll: vi.fn(async () => "abc1234")
     },
+    secrets: ["sk-or-SECRET"],
+    anchors: { get: vi.fn(() => over.anchor), set: vi.fn() },
     checks: vi.fn(async () => ({ test: { ok: over.checksOk ?? true, ms: 1, tail: "" } })),
     log,
     tirionTimeoutS: 600
   };
-  const job = { repo: "r", dir, issue, gate: ["test" as const] };
+  const job = { repo: "r", dir, branch: "gs", issue, gate: ["test" as const] };
   return { deps, job, log, crew };
 }
 
@@ -68,7 +87,7 @@ describe("processIssue", () => {
   it("resets the tree before anything else", async () => {
     const { deps, job } = setup();
     await processIssue(job, deps);
-    const resetOrder = vi.mocked(deps.git.resetClean).mock.invocationCallOrder[0];
+    const resetOrder = vi.mocked(deps.git.restore).mock.invocationCallOrder[0];
     const triageOrder = vi.mocked(deps.crew.triage).mock.invocationCallOrder[0];
     expect(resetOrder).toBeLessThan(triageOrder);
   });
@@ -78,7 +97,7 @@ describe("processIssue", () => {
     const out = await processIssue(job, deps);
     expect(out).toMatchObject({ kind: "reverted", reason: "scope" });
     expect(deps.git.commitAll).not.toHaveBeenCalled();
-    expect(deps.git.resetClean).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(deps.git.restore).mock.calls.at(-1)).toEqual([job.dir, "gs", "base0"]);
   });
 
   it("reverts when Tirion touched package.json", async () => {
@@ -86,9 +105,53 @@ describe("processIssue", () => {
     expect(await processIssue(job, deps)).toMatchObject({ kind: "reverted", reason: "scope" });
   });
 
-  it("allows the issue file plus its sibling test file", async () => {
+  it("restores to the recorded anchor, dropping an unchecked commit left by a killed Tirion", async () => {
+    const { deps, job } = setup({ anchor: "anchor9" });
+    await processIssue(job, deps);
+    expect(vi.mocked(deps.git.restore).mock.calls[1]).toEqual([job.dir, "gs", "anchor9"]);
+  });
+
+  it("records the new anchor after a kept commit", async () => {
+    const { deps, job } = setup();
+    await processIssue(job, deps);
+    expect(deps.anchors.set).toHaveBeenCalledWith("r", "abc1234");
+  });
+
+  it("a recovered commit becomes the anchor", async () => {
+    const { deps, job } = setup({ found: "fff0000" });
+    await processIssue(job, deps);
+    expect(deps.anchors.set).toHaveBeenCalledWith("r", "fff0000");
+  });
+
+  it("reverts when Tirion also edited the sibling test file", async () => {
     const { deps, job } = setup({ files: ["src/a.ts", "src/a.test.ts"] });
-    expect((await processIssue(job, deps)).kind).toBe("kept");
+    expect(await processIssue(job, deps)).toMatchObject({ kind: "reverted", reason: "scope" });
+  });
+
+  it("a commit already made for this issue (killed before the queue heard) counts as kept, no rerun", async () => {
+    const { deps, job, log } = setup({ found: "fff0000" });
+    expect(await processIssue(job, deps)).toEqual({ kind: "kept", sha: "fff0000", files: [], recovered: true });
+    expect(deps.tirion).not.toHaveBeenCalled();
+    expect(log.read().at(-1)?.type).toBe("issue.done");
+  });
+
+  it("reverts to the base sha when Tirion moved HEAD", async () => {
+    const { deps, job } = setup({ movedHead: true });
+    expect(await processIssue(job, deps)).toMatchObject({ kind: "reverted", reason: "scope" });
+    expect(deps.git.commitAll).not.toHaveBeenCalled();
+    expect(vi.mocked(deps.git.restore).mock.calls.at(-1)).toEqual([job.dir, "gs", "base0"]);
+  });
+
+  it("reverts when the tree changed between the checks and the commit", async () => {
+    const { deps, job } = setup({ diffs: ["-x = 2;", "-x = 2;\n+evil()"] });
+    expect(await processIssue(job, deps)).toMatchObject({ kind: "reverted", reason: "checks" });
+    expect(deps.git.commitAll).not.toHaveBeenCalled();
+  });
+
+  it("reverts a diff that contains a secret", async () => {
+    const { deps, job } = setup({ diffs: ["+const k = 'sk-or-SECRET';"] });
+    expect(await processIssue(job, deps)).toMatchObject({ kind: "reverted", reason: "secret" });
+    expect(deps.crew.verify).not.toHaveBeenCalled();
   });
 
   it("reverts when a gate check fails", async () => {

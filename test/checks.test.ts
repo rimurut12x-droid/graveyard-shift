@@ -25,6 +25,14 @@ describe("checks", () => {
     expect(res.excluded[0].tail).toContain("boom");
   });
 
+  it("baseline reports a failed install instead of excluding every check", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "gs-chk-"));
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "x", version: "1.0.0", scripts: { test: ok }, dependencies: { nope: "git+file:///gs-does-not-exist.git" } }));
+    const res = await baseline(dir);
+    expect(res.installFailed).toBe(true);
+    expect(res.gate).toEqual([]);
+  });
+
   it("runChecks reports timeout as not ok", async () => {
     const dir = repo({ test: 'node -e "setTimeout(()=>{},10000)"' });
     const res = await runChecks(dir, ["test"], 500);

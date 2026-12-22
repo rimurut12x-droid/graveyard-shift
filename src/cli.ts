@@ -1,7 +1,7 @@
 import { baseline, runChecks } from "./checks.js";
 import { loadConfig } from "./config.js";
 import { createOmegaCrew } from "./crew.js";
-import { changedFiles, commitAll, diffText, prepareClone, pushBranch, resetClean } from "./git.js";
+import { changedFiles, commitAll, currentBranch, diffText, findCommit, head, prepareClone, pushBranch, resetClean, restore } from "./git.js";
 import { planShift, runShift, type ShiftDeps } from "./shift.js";
 import { createSonar, runScan } from "./sonar.js";
 import { runTirion } from "./tirion.js";
@@ -16,13 +16,15 @@ export function realDeps(root: string): { cfg: ReturnType<typeof loadConfig>; de
   for (const [k, v] of Object.entries(cfg.env)) if (process.env[k] === undefined) process.env[k] = v;
   const token = cfg.env.SONAR_TOKEN;
   if (!token) throw new Error("SONAR_TOKEN missing: put it in .env.local");
-  const tirionEnv = { ...process.env };
+  // Tirion gets the model key it needs but never the SonarQube token (it must not be able to write it into code).
+  const tirionEnv: NodeJS.ProcessEnv = { ...process.env };
+  delete tirionEnv.SONAR_TOKEN;
   const deps: ShiftDeps = {
     sonar: createSonar({ token }),
     runScan,
     crew: createOmegaCrew({ model: cfg.model }),
     tirion: (o) => runTirion({ ...o, env: tirionEnv }),
-    git: { prepareClone, pushBranch, resetClean, changedFiles, diffText, commitAll },
+    git: { prepareClone, pushBranch, resetClean, restore, head, currentBranch, findCommit, changedFiles, diffText, commitAll },
     checks: runChecks,
     baseline
   };

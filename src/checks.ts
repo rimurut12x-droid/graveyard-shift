@@ -27,10 +27,13 @@ export async function runChecks(
 
 export const allPassed = (res: Partial<Record<CheckName, CheckResult>>) => Object.values(res).every((r) => r?.ok);
 
-export async function baseline(dir: string): Promise<{ gate: CheckName[]; excluded: { name: CheckName; tail: string }[] }> {
+export type Baseline = { gate: CheckName[]; excluded: { name: CheckName; tail: string }[]; installFailed: boolean; installTail?: string };
+
+export async function baseline(dir: string): Promise<Baseline> {
   if (!existsSync(join(dir, "node_modules"))) {
     const lock = existsSync(join(dir, "package-lock.json"));
-    await runProc("npm", [lock ? "ci" : "install", "--no-audit", "--no-fund"], { cwd: dir, timeoutMs: 900_000 });
+    const r = await runProc("npm", [lock ? "ci" : "install", "--no-audit", "--no-fund"], { cwd: dir, timeoutMs: 900_000 });
+    if (r.code !== 0 || r.timedOut) return { gate: [], excluded: [], installFailed: true, installTail: tail(`${r.stdout}\n${r.stderr}`) };
   }
   const names = detectChecks(dir);
   const res = await runChecks(dir, names);
@@ -41,5 +44,5 @@ export async function baseline(dir: string): Promise<{ gate: CheckName[]; exclud
     if (r?.ok) gate.push(name);
     else excluded.push({ name, tail: r?.tail ?? "" });
   }
-  return { gate, excluded };
+  return { gate, excluded, installFailed: false };
 }

@@ -48,7 +48,11 @@ export function fakeDeps(opts: { n: number; hangOn?: string; markDir: string }):
         mkdirSync(join(dir, "src"), { recursive: true });
         for (let i = 1; i <= opts.n; i++) writeFileSync(join(dir, "src", `f${i}.ts`), "let x = 1;\n");
       },
+      restore: async () => {},
       resetClean: async () => {},
+      head: async () => "base0",
+      currentBranch: async () => "graveyard-shift/S1",
+      findCommit: async () => "",
       changedFiles: async () => ["__FILE__"],
       diffText: async () => "d",
       commitAll: async () => "abc1234",
@@ -57,6 +61,6 @@ export function fakeDeps(opts: { n: number; hangOn?: string; markDir: string }):
       }
     },
     checks: async () => ({ test: { ok: true, ms: 1, tail: "" } }),
-    baseline: async () => ({ gate: ["test"], excluded: [] })
+    baseline: async () => ({ gate: ["test"], excluded: [], installFailed: false })
   };
 }
