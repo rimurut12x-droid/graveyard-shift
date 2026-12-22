@@ -164,8 +164,20 @@ describe("processIssue", () => {
     expect(await processIssue(job, deps)).toMatchObject({ kind: "reverted", reason: "no_change" });
   });
 
-  it("reverts when Tirion fails", async () => {
-    const { deps, job } = setup({ tirionOk: false });
+  it("reverts when Tirion fails without changing anything", async () => {
+    const { deps, job } = setup({ tirionOk: false, files: [] });
+    expect(await processIssue(job, deps)).toMatchObject({ kind: "reverted", reason: "tirion_failed" });
+  });
+
+  it("an edit Tirion made before exiting 1 still goes through the gates", async () => {
+    const { deps, job, crew } = setup({ tirionOk: false });
+    expect(await processIssue(job, deps)).toMatchObject({ kind: "kept" });
+    expect(crew.verify).toHaveBeenCalled();
+  });
+
+  it("a timed-out Tirion run is reverted even with a diff", async () => {
+    const { deps, job } = setup({});
+    deps.tirion = async () => ({ outcome: "timeout", finalText: "", exitCode: 143, stderrTail: "", ms: 1 });
     expect(await processIssue(job, deps)).toMatchObject({ kind: "reverted", reason: "tirion_failed" });
   });
 

@@ -108,7 +108,9 @@ export async function processIssue(job: IssueJob, deps: PipelineDeps): Promise<O
     usage: t.usage,
     finalText: t.finalText.slice(0, 2000)
   });
-  if (t.outcome !== "ok") return revert("tirion_failed", `${t.outcome} (exit ${t.exitCode})`);
+  // Exit 1 often means Tirion's own self-check failed on errors that were already there; its edit still
+  // faces our gates (scope, checks, verifier). Timeouts and lost runs are never trusted.
+  if (t.outcome !== "ok" && t.outcome !== "failed") return revert("tirion_failed", `${t.outcome} (exit ${t.exitCode})`);
 
   if ((await deps.git.head(dir)) !== base || (await deps.git.currentBranch(dir)) !== job.branch) {
     deps.log.append({ type: "issue.gate", ...at, files: [], scope: false, checks: {}, note: "Tirion moved HEAD or switched branch" });
@@ -117,6 +119,7 @@ export async function processIssue(job: IssueJob, deps: PipelineDeps): Promise<O
   const files = await deps.git.changedFiles(dir, base);
   if (files.length === 0) {
     deps.log.append({ type: "issue.gate", ...at, files, scope: true, checks: {} });
+    if (t.outcome === "failed") return revert("tirion_failed", `failed (exit ${t.exitCode})`);
     return revert("no_change", "Tirion changed nothing");
   }
   if (!inScope(issue.file, files)) {
