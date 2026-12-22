@@ -31,7 +31,8 @@ export function createSonar(opts: { token: string; fetch?: typeof fetch; base?: 
   async function get<T>(path: string, params: Record<string, string | undefined>): Promise<T> {
     const url = new URL(path, base);
     for (const [k, v] of Object.entries(params)) if (v !== undefined) url.searchParams.set(k, v);
-    const res = await doFetch(url.toString(), { headers: { Authorization: `Bearer ${opts.token}` } });
+    const headers: Record<string, string> = opts.token ? { Authorization: `Bearer ${opts.token}` } : {};
+    const res = await doFetch(url.toString(), { headers });
     if (!res.ok) throw new Error(`SonarQube ${path} answered ${res.status}`);
     return (await res.json()) as T;
   }

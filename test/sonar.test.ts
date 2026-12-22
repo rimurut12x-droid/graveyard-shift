@@ -87,6 +87,12 @@ describe("sonar", () => {
     expect(calls[0].url).not.toContain("sqp_secret");
   });
 
+  it("sends no Authorization header without a token (public projects)", async () => {
+    const { fn, calls } = fakeFetch(() => ({ total: 0, issues: [] }));
+    await createSonar({ token: "", fetch: fn }).issues("kintsugi");
+    expect(calls[0].headers.Authorization).toBeUndefined();
+  });
+
   it("throws on a non-200 answer", async () => {
     const fn = (async () => new Response("nope", { status: 401 })) as typeof fetch;
     await expect(createSonar({ token: "t", fetch: fn }).issues("kintsugi")).rejects.toThrow(/401/);

@@ -15,8 +15,8 @@ function arg(name: string): string | undefined {
 export function realDeps(root: string): { cfg: ReturnType<typeof loadConfig>; deps: ShiftDeps } {
   const cfg = loadConfig(root);
   for (const [k, v] of Object.entries(cfg.env)) if (process.env[k] === undefined) process.env[k] = v;
-  const token = cfg.env.SONAR_TOKEN;
-  if (!token) throw new Error("SONAR_TOKEN missing: put it in .env.local");
+  // Public SonarQube Cloud projects can be read without a token; one is used when present.
+  const token = cfg.env.SONAR_TOKEN ?? "";
   // Tirion gets the model key it needs but never the SonarQube token (it must not be able to write it into code).
   const tirionEnv: NodeJS.ProcessEnv = { ...process.env };
   delete tirionEnv.SONAR_TOKEN;
