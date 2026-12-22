@@ -1,0 +1,58 @@
+import { baseline, runChecks } from "./checks.js";
+import { loadConfig } from "./config.js";
+import { createOmegaCrew } from "./crew.js";
+import { changedFiles, commitAll, diffText, prepareClone, pushBranch, resetClean } from "./git.js";
+import { planShift, runShift, type ShiftDeps } from "./shift.js";
+import { createSonar, runScan } from "./sonar.js";
+import { runTirion } from "./tirion.js";
+
+function arg(name: string): string | undefined {
+  const i = process.argv.indexOf(`--${name}`);
+  return i > 0 ? process.argv[i + 1] : undefined;
+}
+
+export function realDeps(root: string): { cfg: ReturnType<typeof loadConfig>; deps: ShiftDeps } {
+  const cfg = loadConfig(root);
+  for (const [k, v] of Object.entries(cfg.env)) if (process.env[k] === undefined) process.env[k] = v;
+  const token = cfg.env.SONAR_TOKEN;
+  if (!token) throw new Error("SONAR_TOKEN missing: put it in .env.local");
+  const tirionEnv = { ...process.env };
+  const deps: ShiftDeps = {
+    sonar: createSonar({ token }),
+    runScan,
+    crew: createOmegaCrew({ model: cfg.model }),
+    tirion: (o) => runTirion({ ...o, env: tirionEnv }),
+    git: { prepareClone, pushBranch, resetClean, changedFiles, diffText, commitAll },
+    checks: runChecks,
+    baseline
+  };
+  return { cfg, deps };
+}
+
+async function main() {
+  const cmd = process.argv[2];
+  const root = process.cwd();
+  const shiftId = arg("shift") ?? new Date().toISOString().slice(0, 10);
+  if (cmd === "plan") {
+    const { cfg, deps } = realDeps(root);
+    await planShift(cfg, deps, shiftId);
+  } else if (cmd === "run") {
+    const { cfg, deps } = realDeps(root);
+    const hours = arg("hours");
+    const until = arg("until") ? Date.parse(arg("until") as string) : hours ? Date.now() + Number(hours) * 3_600_000 : undefined;
+    await planShift(cfg, deps, shiftId);
+    await runShift(cfg, deps, shiftId, { until });
+  } else if (cmd === "report") {
+    const { writeReport } = await import("./report.js");
+    const out = writeReport(root, shiftId);
+    console.log(`report: ${out.join(", ")}`);
+  } else {
+    console.error("usage: npm run shift -- plan|run|report [--shift <id>] [--hours <n> | --until <ISO>]");
+    process.exit(2);
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

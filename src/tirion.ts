@@ -61,7 +61,7 @@ export async function runTirion(opts: {
 
 export function fixPrompt(issue: SonarIssue, brief: string): string {
   return [
-    `Fix one SonarQube issue in this repository.`,
+    `Fix SonarQube issue ${issue.key} in this repository, and only that issue.`,
     ``,
     `Rule: ${issue.rule} (${issue.severity} ${issue.type})`,
     `Message: ${issue.message}`,
