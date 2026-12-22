@@ -12,6 +12,7 @@ export type SonarIssue = {
 };
 export type SonarCounts = { bugs: number; vulnerabilities: number; code_smells: number; security_hotspots: number };
 export type SonarGate = { status: string; conditions: unknown[] };
+/** `branch` may be a branch name or "pr:N" for pull request N. */
 export type Sonar = {
   issues(projectKey: string, branch?: string): Promise<SonarIssue[]>;
   gate(projectKey: string, branch?: string): Promise<SonarGate>;
@@ -30,6 +31,9 @@ export function createSonar(opts: { token: string; fetch?: typeof fetch; base?: 
 
   async function get<T>(path: string, params: Record<string, string | undefined>): Promise<T> {
     const url = new URL(path, base);
+    // A "pr:N" ref means the pull request N, not a branch.
+    const pr = params.branch?.startsWith("pr:") ? params.branch.slice(3) : undefined;
+    if (pr) params = { ...params, branch: undefined, pullRequest: pr };
     for (const [k, v] of Object.entries(params)) if (v !== undefined) url.searchParams.set(k, v);
     const headers: Record<string, string> = opts.token ? { Authorization: `Bearer ${opts.token}` } : {};
     const res = await doFetch(url.toString(), { headers });
@@ -72,6 +76,11 @@ export function createSonar(opts: { token: string; fetch?: typeof fetch; base?: 
       return counts;
     },
     async lastAnalysis(projectKey, branch) {
+      if (branch?.startsWith("pr:")) {
+        // project_analyses/search ignores pullRequest; the PR list carries each PR's last analysis.
+        const res = await get<{ pullRequests: { key: string; analysisDate?: string }[] }>("/api/project_pull_requests/list", { project: projectKey });
+        return res.pullRequests.find((p) => p.key === branch.slice(3))?.analysisDate;
+      }
       const res = await get<{ analyses: { date: string }[] }>("/api/project_analyses/search", { project: projectKey, branch, ps: "1" });
       return res.analyses[0]?.date;
     }

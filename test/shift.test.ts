@@ -185,6 +185,79 @@ describe("shift", () => {
     expect(deps.calls.push).toBe(2);
   });
 
+  it("with a PR opener, each repo gets one pull request and SonarQube is read on it", async () => {
+    const root = tmp();
+    const deps = scoped(fakeDeps({ n: 2, markDir: join(root, "m") }));
+    const opened: string[] = [];
+    deps.openPr = async ({ repo, branch }) => {
+      opened.push(`${repo}:${branch}`);
+      return { number: 5, url: "https://github.com/o/r/pull/5" };
+    };
+    const scans: (string | undefined)[] = [];
+    deps.runScan = async ({ branch }) => {
+      scans.push(branch);
+      return { ok: true, output: "" };
+    };
+    const reads: (string | undefined)[] = [];
+    const base = deps.sonar.issues;
+    deps.sonar.issues = async (k, ref) => {
+      reads.push(ref);
+      return base(k, ref);
+    };
+    await planShift(cfgFor(root), deps, "S1");
+    await runShift(cfgFor(root), deps, "S1", { until: Date.now() + 800, patrolMs: 50 });
+    expect(new Set(opened)).toEqual(new Set(["r:graveyard-shift/S1"]));
+    expect(scans[0]).toBe("pr:5");
+    expect(reads).toContain("pr:5");
+    const { meta, log } = openShift(join(root, "state"), "S1");
+    expect(meta().repos.r.pr).toEqual({ number: 5, url: "https://github.com/o/r/pull/5" });
+    expect(log.read().filter((e) => e.type === "repo.pr_opened")).toHaveLength(1);
+  });
+
+  it("a failing PR opener falls back to the plain branch", async () => {
+    const root = tmp();
+    const deps = scoped(fakeDeps({ n: 1, markDir: join(root, "m") }));
+    deps.openPr = async () => {
+      throw new Error("GitHub answered 403");
+    };
+    await planShift(cfgFor(root), deps, "S1");
+    await runShift(cfgFor(root), deps, "S1", {});
+    const { meta, log } = openShift(join(root, "state"), "S1");
+    expect(meta().repos.r.pr).toBeUndefined();
+    expect(log.read().some((e) => e.type === "repo.pr_failed")).toBe(true);
+    expect(meta().repos.r.finishedAt).toBeDefined();
+  });
+
+  it("a pull request analysed after the wait is picked up by the next patrol", async () => {
+    const root = tmp();
+    const deps = scoped(fakeDeps({ n: 1, markDir: join(root, "m") }));
+    deps.openPr = async () => ({ number: 5, url: "u" });
+    deps.runScan = async () => ({ ok: false, output: "no SonarQube analysis of the branch before the timeout" });
+    await planShift(cfgFor(root), deps, "S1");
+    await runShift(cfgFor(root), deps, "S1", { until: Date.now() + 600, patrolMs: 50 });
+    const { meta, log } = openShift(join(root, "state"), "S1");
+    expect(meta().repos.r.after?.scanOk).toBe(true);
+    expect(meta().repos.r.after?.gate.status).toBe("OK");
+    expect(log.read().some((e) => e.type === "repo.after_late" && e.repo === "r")).toBe(true);
+  });
+
+  it("a restarted shift opens pull requests for repos that were pushed before it had a PR opener", async () => {
+    const root = tmp();
+    const deps = scoped(fakeDeps({ n: 1, markDir: join(root, "m") }));
+    await planShift(cfgFor(root), deps, "S1");
+    await runShift(cfgFor(root), deps, "S1", {});
+    let opened = 0;
+    deps.openPr = async () => {
+      opened++;
+      return { number: 8, url: "u8" };
+    };
+    await runShift(cfgFor(root), deps, "S1", {});
+    await runShift(cfgFor(root), deps, "S1", {});
+    expect(opened).toBe(1);
+    const { meta } = openShift(join(root, "state"), "S1");
+    expect(meta().repos.r.pr?.number).toBe(8);
+  });
+
   it("stops at until", async () => {
     const root = tmp();
     const deps = scoped(fakeDeps({ n: 3, markDir: join(root, "m") }));

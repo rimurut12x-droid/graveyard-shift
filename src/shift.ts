@@ -7,6 +7,7 @@ import { createLog, type Log } from "./log.js";
 import { type Crew, type PipelineDeps, processIssue } from "./pipeline.js";
 import { reapChildren, setChildRegistry } from "./proc.js";
 import type { Sonar, SonarCounts, SonarGate, SonarIssue } from "./sonar.js";
+import type { PrOpener, PullRequest } from "./github.js";
 import type { TirionResult } from "./tirion.js";
 
 export type ShiftDeps = {
@@ -21,6 +22,8 @@ export type ShiftDeps = {
   };
   checks: (dir: string, names: readonly CheckName[]) => Promise<Partial<Record<CheckName, CheckResult>>>;
   baseline: (dir: string) => Promise<Baseline>;
+  /** Optional: open a pull request per repo so SonarQube Cloud analyses the shift's changes. */
+  openPr?: PrOpener;
 };
 
 export type RepoMeta = {
@@ -34,6 +37,7 @@ export type RepoMeta = {
   openIssues: number;
   before: { counts: SonarCounts; gate: SonarGate };
   after?: { counts: SonarCounts; gate: SonarGate; scanOk: boolean };
+  pr?: PullRequest;
   finishedAt?: string;
 };
 export type ShiftMeta = {
@@ -151,12 +155,17 @@ export async function planShift(cfg: Config, deps: ShiftDeps, shiftId: string): 
   }
 }
 
+/** Kept fixes in a repo; an issue re-run after a kill counts by its last outcome. */
+function keptCount(log: Log, repo: string): number {
+  const last = new Map<string, string>();
+  for (const e of log.read()) if (e.type === "issue.done" && e.repo === repo) last.set(String(e.issue), (e.outcome as { kind?: string })?.kind ?? "");
+  return [...last.values()].filter((k) => k === "kept").length;
+}
+
 async function finishRepo(cfg: Config, deps: ShiftDeps, s: ReturnType<typeof openShift>, log: Log, repo: string): Promise<void> {
   const r = s.meta().repos[repo];
   if (!r || r.finishedAt) return;
-  const last = new Map<string, string>();
-  for (const e of log.read()) if (e.type === "issue.done" && e.repo === repo) last.set(String(e.issue), (e.outcome as { kind?: string })?.kind ?? "");
-  const kept = [...last.values()].filter((k) => k === "kept").length;
+  const kept = keptCount(log, repo);
   let pushed = false;
   if (kept > 0) {
     try {
@@ -167,10 +176,24 @@ async function finishRepo(cfg: Config, deps: ShiftDeps, s: ReturnType<typeof ope
       log.append({ type: "repo.push_failed", repo, error: String(err).slice(0, 500) });
     }
   }
-  const scan = pushed ? await deps.runScan({ dir: r.dir, projectKey: r.projectKey, org: cfg.sonarOrg, branch: r.branch, token: cfg.env.SONAR_TOKEN ?? "" }) : { ok: false, output: "" };
+  let pr = r.pr;
+  if (pushed && !pr && deps.openPr) {
+    try {
+      pr = await deps.openPr({ repo, branch: r.branch, title: prTitle(kept), body: prBody(r, kept) });
+      const m = s.meta();
+      m.repos[repo] = { ...m.repos[repo], pr };
+      s.saveMeta(m);
+      log.append({ type: "repo.pr_opened", repo, pr: pr.number, url: pr.url });
+    } catch (err) {
+      log.append({ type: "repo.pr_failed", repo, error: String((err as Error)?.message ?? err).slice(0, 500) });
+    }
+  }
+  // SonarQube Cloud Automatic Analysis analyses main and pull requests, not plain branches.
+  const ref = pr ? `pr:${pr.number}` : r.branch;
+  const scan = pushed ? await deps.runScan({ dir: r.dir, projectKey: r.projectKey, org: cfg.sonarOrg, branch: ref, token: cfg.env.SONAR_TOKEN ?? "" }) : { ok: false, output: "" };
   let after: RepoMeta["after"];
   try {
-    const branch = pushed && scan.ok ? r.branch : undefined;
+    const branch = pushed && scan.ok ? ref : undefined;
     if (branch || kept === 0) {
       const [counts, gate] = await Promise.all([deps.sonar.counts(r.projectKey, branch), deps.sonar.gate(r.projectKey, branch)]);
       after = { counts, gate, scanOk: scan.ok };
@@ -179,7 +202,8 @@ async function finishRepo(cfg: Config, deps: ShiftDeps, s: ReturnType<typeof ope
     log.append({ type: "repo.after_failed", repo, error: String(err).slice(0, 500) });
   }
   const fresh = s.meta();
-  fresh.repos[repo] = { ...fresh.repos[repo], after, finishedAt: new Date().toISOString() };
+  // A rescan that timed out keeps the last good "after" rather than erasing it.
+  fresh.repos[repo] = { ...fresh.repos[repo], after: after ?? fresh.repos[repo].after, finishedAt: new Date().toISOString() };
   s.saveMeta(fresh);
   log.append({
     type: "repo.finished",
@@ -187,11 +211,25 @@ async function finishRepo(cfg: Config, deps: ShiftDeps, s: ReturnType<typeof ope
     kept,
     branch: r.branch,
     pushed,
+    pr: pr?.number,
     scanOk: pushed ? scan.ok : undefined,
     scanTail: pushed && !scan.ok ? scan.output.slice(-1500) : undefined,
     after: after ? { counts: after.counts, gate: after.gate.status } : undefined
   });
 }
+
+const prTitle = (kept: number) => `Graveyard Shift: ${kept} SonarQube fix${kept === 1 ? "" : "es"} made overnight`;
+const prBody = (r: RepoMeta, kept: number) =>
+  [
+    `Graveyard Shift fixed ${kept} SonarQube issue${kept === 1 ? "" : "s"} in this repo while nobody was watching.`,
+    "",
+    "- Every change was made by Tirion (headless), one issue per commit.",
+    "- An Omega crew triaged each issue and verified each diff; changes that failed the repo's checks were reverted.",
+    `- Checks that had to stay green: ${r.gate.join(", ") || "none"}.`,
+    "- SonarQube Cloud analyses this pull request and is the referee.",
+    "",
+    "Nothing here is merged automatically. Review it like any other pull request."
+  ].join("\n");
 
 const repoOpen = (queue: WorkQueue, repo: string) =>
   queue.list().some((i) => i.tenantId === repo && (i.state === "queued" || i.state === "leased"));
@@ -226,10 +264,28 @@ async function patrol(cfg: Config, deps: ShiftDeps, s: ReturnType<typeof openShi
   for (const [repo, r] of Object.entries(s.meta().repos)) {
     const target = cfg.targets.find((t) => t.repo === repo);
     const mine = items.filter((i) => i.tenantId === repo).map((i) => ({ key: i.idempotencyKey, p: i.payload as unknown as Payload }));
-    const branch = r.after?.scanOk ? r.branch : undefined;
+    if (r.pr && !r.after?.scanOk) {
+      // The PR analysis can land after finishRepo stopped waiting: fill in "after" once it exists.
+      try {
+        const ref = `pr:${r.pr.number}`;
+        if (await deps.sonar.lastAnalysis(r.projectKey, ref)) {
+          const [counts, gate] = await Promise.all([deps.sonar.counts(r.projectKey, ref), deps.sonar.gate(r.projectKey, ref)]);
+          const m = s.meta();
+          m.repos[repo] = { ...m.repos[repo], after: { counts, gate, scanOk: true } };
+          s.saveMeta(m);
+          r.after = m.repos[repo].after;
+          log.append({ type: "repo.after_late", repo, round, pr: r.pr.number, gate: gate.status });
+        }
+      } catch {
+        // not analysed yet: try again next round
+      }
+    }
+    // With a pull request, SonarQube reports only the issues the PR introduced: read main as well for retries.
+    const branch = r.after?.scanOk ? (r.pr ? `pr:${r.pr.number}` : r.branch) : undefined;
+    const referee = branch && !r.pr;
     let open: SonarIssue[];
     try {
-      open = await deps.sonar.issues(r.projectKey, branch);
+      open = r.pr && branch ? [...(await deps.sonar.issues(r.projectKey)), ...(await deps.sonar.issues(r.projectKey, branch))] : await deps.sonar.issues(r.projectKey, branch);
     } catch (err) {
       log.append({ type: "repo.patrol_failed", repo, round, error: String((err as Error)?.message ?? err).slice(0, 500) });
       continue;
@@ -254,7 +310,7 @@ async function patrol(cfg: Config, deps: ShiftDeps, s: ReturnType<typeof openShi
       const prev = mine.find((m) => !m.key.endsWith("#retry") && fingerprint(m.p.issue) === fp && n === 1);
       if (!prev) continue;
       const last = outcome.get(prev.key);
-      if (last?.kind === "kept" && branch) {
+      if (last?.kind === "kept" && referee) {
         stillOpen++;
         if (!flagged.has(prev.key)) log.append({ type: "issue.referee_open", repo, round, issue: prev.key, rule: issue.rule, file: issue.file });
       }
@@ -275,6 +331,26 @@ async function patrol(cfg: Config, deps: ShiftDeps, s: ReturnType<typeof openShi
   }
   log.append({ type: "shift.patrol", round, jobs: total, repos: perRepo });
   return total;
+}
+
+/** Repos pushed before the shift could open pull requests get one now, so SonarQube analyses their changes. */
+async function backfillPrs(deps: ShiftDeps, s: ReturnType<typeof openShift>, log: Log): Promise<void> {
+  if (!deps.openPr) return;
+  const pushed = new Set<string>();
+  for (const e of log.read()) if (e.type === "repo.finished" && e.pushed) pushed.add(String(e.repo));
+  for (const [repo, r] of Object.entries(s.meta().repos)) {
+    if (!r.finishedAt || r.pr || !pushed.has(repo)) continue;
+    const kept = keptCount(log, repo);
+    try {
+      const pr = await deps.openPr({ repo, branch: r.branch, title: prTitle(kept), body: prBody(r, kept) });
+      const m = s.meta();
+      m.repos[repo] = { ...m.repos[repo], pr };
+      s.saveMeta(m);
+      log.append({ type: "repo.pr_opened", repo, pr: pr.number, url: pr.url, backfill: true });
+    } catch (err) {
+      log.append({ type: "repo.pr_failed", repo, error: String((err as Error)?.message ?? err).slice(0, 500) });
+    }
+  }
 }
 
 export async function runShift(cfg: Config, deps: ShiftDeps, shiftId: string, opts: { until?: number; patrolMs?: number }): Promise<void> {
@@ -300,6 +376,7 @@ export async function runShift(cfg: Config, deps: ShiftDeps, shiftId: string, op
     } else {
       log.append({ type: "shift.start", shiftId, pid: process.pid, until: opts.until ? new Date(opts.until).toISOString() : undefined });
     }
+    await backfillPrs(deps, s, log);
 
     const meta = s.meta();
     const anchors = {

@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createLog, type LoggedEvent } from "./log.js";
+import type { PullRequest } from "./github.js";
 import type { RepoMeta, ShiftMeta } from "./shift.js";
 
 type Outcome = { kind: "kept" | "reverted" | "skipped"; reason?: string; detail?: string; sha?: string };
@@ -17,6 +18,7 @@ export type RepoSummary = {
   before: RepoMeta["before"];
   after?: RepoMeta["after"];
   compareUrl: string;
+  pr?: PullRequest;
   keptList: { issue: string; rule: string; file: string; sha: string }[];
   revertedList: { issue: string; rule: string; file: string; reason: string; detail: string }[];
 };
@@ -73,6 +75,7 @@ export function summarize(events: LoggedEvent[], meta: ShiftMeta, supervisor: st
       before: r.before,
       after: r.after,
       compareUrl: `https://github.com/rimurut12x-droid/${r.repo}/compare/main...${r.branch}`,
+      pr: r.pr,
       keptList: [],
       revertedList: []
     };
@@ -108,6 +111,8 @@ export function summarize(events: LoggedEvent[], meta: ShiftMeta, supervisor: st
               : "branch pushed and analysed by SonarQube Cloud";
       timeline.push({ at: e.ts, what: `${e.repo} finished: ${e.kept} kept, ${tail}` });
     }
+    if (e.type === "repo.pr_opened") timeline.push({ at: e.ts, what: `${e.repo}: pull request #${e.pr} opened for SonarQube to analyse` });
+    if (e.type === "repo.after_late") timeline.push({ at: e.ts, what: `${e.repo}: SonarQube finished analysing pull request #${e.pr}, quality gate ${e.gate}` });
     if (e.type === "repo.excluded") timeline.push({ at: e.ts, what: `${e.repo} not worked on: ${e.reason}` });
     if (e.type === "repo.plan_failed") timeline.push({ at: e.ts, what: `${e.repo} could not be planned: ${scrub(String(e.error)).slice(0, 120)}` });
     if (e.type === "shift.end") timeline.push({ at: e.ts, what: "shift ended" });
@@ -159,7 +164,11 @@ export function headline(s: Summary): string {
 }
 const smells = (c?: { counts: { code_smells: number; bugs: number; vulnerabilities: number } }) =>
   c ? `${c.counts.bugs} / ${c.counts.vulnerabilities} / ${c.counts.code_smells}` : "n/a";
-const gateLine = (r: RepoSummary) => `${r.before.gate.status} → ${r.after?.gate.status ?? "n/a"}`;
+// "after" is the SonarQube analysis of the shift's pull request: issues the fixes introduced, and the PR's quality gate.
+const prAfter = (r: RepoSummary) => (r.pr || r.after?.scanOk ? r.after : undefined);
+const gateLine = (r: RepoSummary) => `${r.before.gate.status} → ${prAfter(r)?.gate.status ?? "n/a"}`;
+const linkText = (r: RepoSummary) => (r.pr ? `PR #${r.pr.number}` : "branch");
+const linkUrl = (r: RepoSummary) => r.pr?.url ?? r.compareUrl;
 const reasons = (r: RepoSummary) => Object.entries(r.reverted).map(([k, v]) => `${k} ${v}`).join(", ") || "none";
 
 export function renderMarkdown(s: Summary): string {
@@ -170,13 +179,13 @@ export function renderMarkdown(s: Summary): string {
   out.push(`- Tirion runs: ${s.tirionRuns}${s.costUsd > 0 ? `, reported cost $${s.costUsd.toFixed(2)}` : ""}`);
   if (s.patrol.rounds > 0)
     out.push(
-      `- Patrol: ${plural(s.patrol.rounds, "SonarQube rescan")} after the queue drained, ${plural(s.patrol.found, "new issue")} found, ${s.patrol.retries} reverted issue${s.patrol.retries === 1 ? "" : "s"} retried with the failure reason`,
-      `- Referee: SonarQube still reports ${plural(s.patrol.refereeOpen, "kept fix")} as open on the shift branch`
+      `- Patrol: ${plural(s.patrol.rounds, "SonarQube rescan")} after the queue drained, ${plural(s.patrol.found, "new issue")} found, ${s.patrol.retries} reverted issue${s.patrol.retries === 1 ? "" : "s"} retried with the failure reason`
     );
+  if (s.patrol.refereeOpen > 0) out.push(`- Referee: SonarQube still reports ${plural(s.patrol.refereeOpen, "kept fix")} as open on the shift branch`);
   out.push("");
-  out.push("## Repos", "", "| Repo | Kept | Reverted | Skipped | Bugs / Vulns / Smells before | after | Quality gate | Branch |", "| --- | --- | --- | --- | --- | --- | --- | --- |");
+  out.push("## Repos", "", "| Repo | Kept | Reverted | Skipped | Bugs / Vulns / Smells on main | New in the PR | Quality gate (main → PR) | Link |", "| --- | --- | --- | --- | --- | --- | --- | --- |");
   for (const r of s.repos) {
-    out.push(`| ${r.repo} | ${r.kept} of ${r.planned} | ${reasons(r)} | ${r.skipped} | ${smells(r.before)} | ${smells(r.after)} | ${gateLine(r)} | [compare](${r.compareUrl}) |`);
+    out.push(`| ${r.repo} | ${r.kept} of ${r.planned} | ${reasons(r)} | ${r.skipped} | ${smells(r.before)} | ${smells(prAfter(r))} | ${gateLine(r)} | [${linkText(r)}](${linkUrl(r)}) |`);
   }
   out.push("", "Gate checks per repo: " + s.repos.map((r) => `${r.repo} (${r.gate.join(", ") || "none"}${r.excluded.length ? `; already failing on main, not used: ${r.excluded.join(", ")}` : ""})`).join("; "), "");
   out.push("## Night timeline (UTC)", "");
@@ -185,7 +194,7 @@ export function renderMarkdown(s: Summary): string {
   for (const r of s.repos) for (const k of r.keptList) out.push(`- ${r.repo} \`${k.sha}\`: ${k.rule} in \`${k.file}\` (${k.issue})`);
   out.push("", "## Reverted changes and why", "");
   for (const r of s.repos) for (const k of r.revertedList) out.push(`- ${r.repo}: ${k.rule} in \`${k.file}\`: **${k.reason}**${k.detail ? `: ${k.detail.replace(/\n/g, " ")}` : ""}`);
-  out.push("", "Every number above comes from the shift's run log and from SonarQube Cloud analyses of main (before) and the shift branch (after).", "");
+  out.push("", "Every number above comes from the shift's run log and from SonarQube Cloud analyses of main and of each repo's shift pull request.", "");
   return out.join("\n");
 }
 
@@ -194,7 +203,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 export function renderHtml(s: Summary): string {
   const rows = s.repos
     .map(
-      (r) => `<tr><td>${esc(r.repo)}</td><td class="num">${r.kept}<span class="of"> / ${r.planned}</span></td><td>${esc(reasons(r))}</td><td class="num">${r.skipped}</td><td class="num">${smells(r.before)}</td><td class="num">${smells(r.after)}</td><td><span class="gate ${esc(r.before.gate.status)}">${esc(r.before.gate.status)}</span> → <span class="gate ${esc(r.after?.gate.status ?? "na")}">${esc(r.after?.gate.status ?? "n/a")}</span></td><td><a href="${esc(r.compareUrl)}">branch</a></td></tr>`
+      (r) => `<tr><td>${esc(r.repo)}</td><td class="num">${r.kept}<span class="of"> / ${r.planned}</span></td><td>${esc(reasons(r))}</td><td class="num">${r.skipped}</td><td class="num">${smells(r.before)}</td><td class="num">${smells(prAfter(r))}</td><td><span class="gate ${esc(r.before.gate.status)}">${esc(r.before.gate.status)}</span> → <span class="gate ${esc(prAfter(r)?.gate.status ?? "na")}">${esc(prAfter(r)?.gate.status ?? "n/a")}</span></td><td><a href="${esc(linkUrl(r))}">${esc(linkText(r))}</a></td></tr>`
     )
     .join("\n");
   const timeline = s.timeline.map((t) => `<li><time>${esc(utc(t.at))}</time> ${esc(t.what)}</li>`).join("\n");
@@ -212,13 +221,13 @@ export function renderHtml(s: Summary): string {
 <div><b>${s.totals.kept}</b><span>kept</span></div><div><b>${s.totals.reverted}</b><span>reverted</span></div><div><b>${s.totals.skipped}</b><span>skipped</span></div><div><b>${esc(s.wallClock)}</b><span>unattended</span></div><div><b>${s.timeline.filter((t) => t.what.startsWith("process restarted")).length}</b><span>crash resumes</span></div>
 </section>
 <h2>Repos</h2>
-<table><thead><tr><th>Repo</th><th>Kept</th><th>Reverted</th><th>Skipped</th><th>Bugs / Vulns / Smells before</th><th>after</th><th>Quality gate</th><th></th></tr></thead><tbody>
+<table><thead><tr><th>Repo</th><th>Kept</th><th>Reverted</th><th>Skipped</th><th>Bugs / Vulns / Smells on main</th><th>New in the PR</th><th>Quality gate (main → PR)</th><th></th></tr></thead><tbody>
 ${rows}
 </tbody></table>
 <h2>Night timeline (UTC)</h2><ol class="timeline">${timeline}</ol>
 <h2>Kept</h2><ul>${kept}</ul>
 <h2>Reverted, and why</h2><ul>${reverted}</ul>
-<p class="foot">Every number comes from the shift's run log and from SonarQube Cloud analyses of main (before) and the shift branch (after). Fixes by Tirion, orchestrated by Omega, refereed by SonarQube.</p>
+<p class="foot">Every number comes from the shift's run log and from SonarQube Cloud analyses of main and of each repo's shift pull request. Fixes by Tirion, orchestrated by Omega, refereed by SonarQube.</p>
 </main></body></html>
 `;
 }

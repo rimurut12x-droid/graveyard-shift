@@ -3,6 +3,7 @@ import { baseline, runChecks } from "./checks.js";
 import { loadConfig } from "./config.js";
 import { createOmegaCrew } from "./crew.js";
 import { changedFiles, commitAll, currentBranch, diffText, findCommit, head, prepareClone, pushBranch, resetClean, restore } from "./git.js";
+import { createPrOpener } from "./github.js";
 import { planShift, runShift, type ShiftDeps } from "./shift.js";
 import { createSonar, waitForAnalysis } from "./sonar.js";
 import { runTirion } from "./tirion.js";
@@ -38,7 +39,10 @@ export function realDeps(root: string): { cfg: ReturnType<typeof loadConfig>; de
     checks: runChecks,
     baseline
   };
+  // With a GitHub token, each repo gets a pull request: SonarQube Cloud Automatic Analysis analyses PRs, not plain branches.
+  if (cfg.env.GITHUB_TOKEN) deps.openPr = createPrOpener({ token: cfg.env.GITHUB_TOKEN, owner: cfg.env.GS_GITHUB_OWNER ?? "rimurut12x-droid" });
   if (process.argv.includes("--no-push")) {
+    delete deps.openPr;
     // Dry runs: keep kept commits local, skip the push and the branch analysis wait.
     deps.git = { ...deps.git, pushBranch: async () => {} };
     deps.runScan = async () => ({ ok: false, output: "dry run: not pushed" });

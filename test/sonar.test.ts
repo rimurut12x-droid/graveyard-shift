@@ -117,4 +117,19 @@ describe("sonar", () => {
     const r = await waitForAnalysis(sonar, { projectKey: "k", branch: "b", since: 0, pollMs: 5, timeoutMs: 30 });
     expect(r.ok).toBe(false);
   });
+
+  it("a pr:N ref asks SonarQube for that pull request instead of a branch", async () => {
+    const { fn, calls } = fakeFetch(() => ({ projectStatus: { status: "OK", conditions: [] } }));
+    await createSonar({ token: "", fetch: fn }).gate("p", "pr:7");
+    const u = new URL(calls[0].url);
+    expect(u.searchParams.get("pullRequest")).toBe("7");
+    expect(u.searchParams.has("branch")).toBe(false);
+  });
+
+  it("lastAnalysis of a pull request reads the pull request list", async () => {
+    const { fn, calls } = fakeFetch(() => ({ pullRequests: [{ key: "6", analysisDate: "2026-12-22T09:00:00+0000" }, { key: "7", analysisDate: "2026-12-22T10:00:00+0000" }] }));
+    const date = await createSonar({ token: "", fetch: fn }).lastAnalysis("p", "pr:7");
+    expect(date).toBe("2026-12-22T10:00:00+0000");
+    expect(new URL(calls[0].url).pathname).toBe("/api/project_pull_requests/list");
+  });
 });

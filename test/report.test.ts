@@ -99,6 +99,17 @@ describe("report", () => {
     expect(renderMarkdown(s)).toContain("SonarQube still reports 1 kept fix");
   });
 
+  it("a repo with a pull request links it and shows the PR's SonarQube result", () => {
+    const withPr: ShiftMeta = { ...meta, repos: { kintsugi: { ...meta.repos.kintsugi, pr: { number: 5, url: "https://github.com/rimurut12x-droid/kintsugi/pull/5" }, after: { counts: { bugs: 0, vulnerabilities: 0, code_smells: 1, security_hotspots: 0 }, gate: { status: "OK", conditions: [] }, scanOk: true } } } };
+    const s = summarize([...events.slice(0, -1), { ts: at(19), type: "repo.pr_opened", repo: "kintsugi", pr: 5, url: "u" }, events.at(-1) as LoggedEvent], withPr, supervisor);
+    const md = renderMarkdown(s);
+    expect(md).toContain("[PR #5](https://github.com/rimurut12x-droid/kintsugi/pull/5)");
+    expect(md).toContain("New in the PR");
+    expect(md).toContain("0 / 0 / 1");
+    expect(renderHtml(s)).toContain("PR #5");
+    expect(s.timeline.some((t) => t.what === "kintsugi: pull request #5 opened for SonarQube to analyse")).toBe(true);
+  });
+
   it("no secret-like strings in output", () => {
     const evil = [...events, done(18, "K8", { kind: "reverted", reason: "checks", detail: "token sqp_abcdef123 and sk-or-v1-99" })];
     const s = summarize(evil, meta, supervisor);
