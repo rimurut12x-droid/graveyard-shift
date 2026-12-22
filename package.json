@@ -1,0 +1,27 @@
+{
+  "name": "graveyard-shift",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "An Omega crew that fixes SonarQube issues overnight with Tirion.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit",
+    "shift": "tsx src/cli.ts"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "^1.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
