@@ -31,7 +31,7 @@ export function realDeps(root: string): { cfg: ReturnType<typeof loadConfig>; de
   const deps: ShiftDeps = {
     sonar,
     // Projects use SonarQube Cloud Automatic Analysis: a push triggers it, so "scan" means wait for it.
-    runScan: ({ projectKey, branch }) => waitForAnalysis(sonar, { projectKey, branch: branch ?? "main", since: Date.now() - 60_000 }),
+    runScan: ({ projectKey, branch }) => waitForAnalysis(sonar, { projectKey, branch: branch ?? "main", since: Date.now() - 60_000, timeoutMs: Number(cfg.env.GS_ANALYSIS_WAIT_MIN ?? process.env.GS_ANALYSIS_WAIT_MIN ?? 3) * 60_000 }),
     crew: createOmegaCrew({ model: cfg.model }),
     tirion: (o) => runTirion({ ...o, env: tirionEnv }),
     git: { prepareClone, pushBranch, resetClean, restore, head, currentBranch, findCommit, changedFiles, diffText, commitAll },
