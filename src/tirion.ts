@@ -35,11 +35,14 @@ async function once(opts: { dir: string; prompt: string; timeoutS: number; bin: 
   }
   const outcome: TirionResult["outcome"] =
     r.timedOut || exitCode === 143 || exitCode === 130 ? "timeout" : exitCode === 0 ? "ok" : exitCode === 75 ? "lost" : "failed";
+  // Tirion prints the run cost on stderr ("…, $0.001475, session …"); keep it when the JSON has none.
+  const cost = /\$(\d+\.\d+), session/.exec(r.stderr)?.[1];
+  const usage = parsed.usage ?? (cost ? { cost_usd: Number(cost) } : undefined);
   return {
     outcome,
     finalText: parsed.final_text ?? "",
     sessionId: parsed.session_id,
-    usage: parsed.usage,
+    usage: usage && typeof usage === "object" && cost && !("cost_usd" in usage) ? { ...usage, cost_usd: Number(cost) } : usage,
     exitCode,
     stderrTail: tail(r.stderr, 30),
     ms: r.ms

@@ -1,0 +1,4 @@
+# Tirion settings used by Graveyard Shift (no secrets: the key is read from the environment).
+[provider_profiles.openrouter]
+service = "openrouter"
+authentication = { primary = { source = "environment", name = "OPENROUTER_API_KEY" } }

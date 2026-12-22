@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { baseline, runChecks } from "./checks.js";
 import { loadConfig } from "./config.js";
 import { createOmegaCrew } from "./crew.js";
@@ -19,6 +20,9 @@ export function realDeps(root: string): { cfg: ReturnType<typeof loadConfig>; de
   // Tirion gets the model key it needs but never the SonarQube token (it must not be able to write it into code).
   const tirionEnv: NodeJS.ProcessEnv = { ...process.env };
   delete tirionEnv.SONAR_TOKEN;
+  tirionEnv.TIRION_SETTINGS_PATH ??= join(root, "tirion.settings.toml");
+  tirionEnv.TIRION_BUILD_PROVIDER_PROFILE ??= "openrouter";
+  tirionEnv.TIRION_BUILD_BASE_MODEL ??= cfg.env.GS_TIRION_MODEL ?? "deepseek/deepseek-v4-flash";
   const deps: ShiftDeps = {
     sonar: createSonar({ token }),
     runScan,
