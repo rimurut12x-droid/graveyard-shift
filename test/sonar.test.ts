@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createSonar } from "../src/sonar.js";
+import { createSonar, waitForAnalysis } from "../src/sonar.js";
 
 type Call = { url: string; headers: Record<string, string> };
 
@@ -90,5 +90,25 @@ describe("sonar", () => {
   it("throws on a non-200 answer", async () => {
     const fn = (async () => new Response("nope", { status: 401 })) as typeof fetch;
     await expect(createSonar({ token: "t", fetch: fn }).issues("kintsugi")).rejects.toThrow(/401/);
+  });
+
+  it("lastAnalysis reads the newest analysis date for a branch", async () => {
+    const { fn, calls } = fakeFetch(() => ({ analyses: [{ key: "A1", date: "2026-12-22T20:00:00+0000" }] }));
+    expect(await createSonar({ token: "t", fetch: fn }).lastAnalysis("k", "gs/x")).toBe("2026-12-22T20:00:00+0000");
+    expect(new URL(calls[0].url).searchParams.get("branch")).toBe("gs/x");
+  });
+
+  it("waitForAnalysis resolves once an analysis newer than the push appears", async () => {
+    let n = 0;
+    const sonar = { lastAnalysis: async () => (++n < 3 ? "2026-12-22T19:00:00+0000" : "2026-12-22T20:05:00+0000") };
+    const r = await waitForAnalysis(sonar, { projectKey: "k", branch: "b", since: Date.parse("2026-12-22T20:00:00Z"), pollMs: 1, timeoutMs: 1000 });
+    expect(r.ok).toBe(true);
+    expect(n).toBe(3);
+  });
+
+  it("waitForAnalysis gives up at the timeout", async () => {
+    const sonar = { lastAnalysis: async () => undefined };
+    const r = await waitForAnalysis(sonar, { projectKey: "k", branch: "b", since: 0, pollMs: 5, timeoutMs: 30 });
+    expect(r.ok).toBe(false);
   });
 });

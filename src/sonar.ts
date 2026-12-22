@@ -16,6 +16,7 @@ export type Sonar = {
   issues(projectKey: string, branch?: string): Promise<SonarIssue[]>;
   gate(projectKey: string, branch?: string): Promise<SonarGate>;
   counts(projectKey: string, branch?: string): Promise<SonarCounts>;
+  lastAnalysis(projectKey: string, branch?: string): Promise<string | undefined>;
 };
 
 const PAGE = 500;
@@ -68,8 +69,30 @@ export function createSonar(opts: { token: string; fetch?: typeof fetch; base?: 
         if ((METRICS as readonly string[]).includes(m.metric)) counts[m.metric as keyof SonarCounts] = Number(m.value);
       }
       return counts;
+    },
+    async lastAnalysis(projectKey, branch) {
+      const res = await get<{ analyses: { date: string }[] }>("/api/project_analyses/search", { project: projectKey, branch, ps: "1" });
+      return res.analyses[0]?.date;
     }
   };
+}
+
+/** SonarQube Cloud Automatic Analysis runs on push; wait until it has analysed the branch after `since`. */
+export async function waitForAnalysis(
+  sonar: Pick<Sonar, "lastAnalysis">,
+  opts: { projectKey: string; branch: string; since: number; pollMs?: number; timeoutMs?: number }
+): Promise<{ ok: boolean; output: string }> {
+  const end = Date.now() + (opts.timeoutMs ?? 20 * 60_000);
+  for (;;) {
+    try {
+      const date = await sonar.lastAnalysis(opts.projectKey, opts.branch);
+      if (date && Date.parse(date) >= opts.since) return { ok: true, output: `analysed at ${date}` };
+    } catch {
+      // branch not known yet: keep waiting
+    }
+    if (Date.now() >= end) return { ok: false, output: "no SonarQube analysis of the branch before the timeout" };
+    await new Promise((r) => setTimeout(r, opts.pollMs ?? 30_000));
+  }
 }
 
 export async function runScan(opts: {

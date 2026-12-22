@@ -4,7 +4,7 @@ import { loadConfig } from "./config.js";
 import { createOmegaCrew } from "./crew.js";
 import { changedFiles, commitAll, currentBranch, diffText, findCommit, head, prepareClone, pushBranch, resetClean, restore } from "./git.js";
 import { planShift, runShift, type ShiftDeps } from "./shift.js";
-import { createSonar, runScan } from "./sonar.js";
+import { createSonar, waitForAnalysis } from "./sonar.js";
 import { runTirion } from "./tirion.js";
 
 function arg(name: string): string | undefined {
@@ -23,9 +23,11 @@ export function realDeps(root: string): { cfg: ReturnType<typeof loadConfig>; de
   tirionEnv.TIRION_SETTINGS_PATH ??= join(root, "tirion.settings.toml");
   tirionEnv.TIRION_BUILD_PROVIDER_PROFILE ??= "openrouter";
   tirionEnv.TIRION_BUILD_BASE_MODEL ??= cfg.env.GS_TIRION_MODEL ?? "deepseek/deepseek-v4-flash";
+  const sonar = createSonar({ token });
   const deps: ShiftDeps = {
-    sonar: createSonar({ token }),
-    runScan,
+    sonar,
+    // Projects use SonarQube Cloud Automatic Analysis: a push triggers it, so "scan" means wait for it.
+    runScan: ({ projectKey, branch }) => waitForAnalysis(sonar, { projectKey, branch: branch ?? "main", since: Date.now() - 60_000 }),
     crew: createOmegaCrew({ model: cfg.model }),
     tirion: (o) => runTirion({ ...o, env: tirionEnv }),
     git: { prepareClone, pushBranch, resetClean, restore, head, currentBranch, findCommit, changedFiles, diffText, commitAll },

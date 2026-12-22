@@ -24,6 +24,7 @@ export function fakeDeps(opts: { n: number; hangOn?: string; markDir: string }):
     sonar: {
       issues: async () => issues(opts.n),
       gate: async (_k, branch) => ({ status: branch ? "OK" : "ERROR", conditions: [] }),
+      lastAnalysis: async () => new Date().toISOString(),
       counts: async (_k, branch) => ({ bugs: 0, vulnerabilities: 0, code_smells: branch ? 1 : opts.n, security_hotspots: 0 })
     },
     runScan: async () => {
