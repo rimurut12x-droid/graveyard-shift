@@ -53,3 +53,12 @@ export function loadConfig(root: string, processEnv: NodeJS.ProcessEnv = process
     secrets: SECRET_KEYS.map((k) => env[k]).filter((v): v is string => typeof v === "string" && v.length > 0)
   };
 }
+
+/** Tokens only the shift itself uses. Tirion, npm scripts and other children must not see them. */
+const SHIFT_ONLY = ["SONAR_TOKEN", "GITHUB_TOKEN"];
+
+/** Copies settings into the process environment that children inherit, without the shift-only tokens. */
+export function exportEnv(env: Record<string, string>, target: NodeJS.ProcessEnv = process.env): void {
+  for (const [k, v] of Object.entries(env)) if (target[k] === undefined) target[k] = v;
+  for (const k of SHIFT_ONLY) delete target[k];
+}

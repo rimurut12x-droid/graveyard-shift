@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadConfig } from "../src/config.js";
+import { exportEnv, loadConfig } from "../src/config.js";
 
 function root() {
   const dir = mkdtempSync(join(tmpdir(), "gs-cfg-"));
@@ -33,5 +33,11 @@ describe("config", () => {
     const cfg = loadConfig(root(), { GS_MODEL: "openrouter:x/y", SONAR_TOKEN: "sqp_env" });
     expect(cfg.model).toBe("openrouter:x/y");
     expect(cfg.env.SONAR_TOKEN).toBe("sqp_env");
+  });
+
+  it("the SonarQube and GitHub tokens never reach child processes", () => {
+    const target: NodeJS.ProcessEnv = { GITHUB_TOKEN: "inherited", PATH: "/bin" };
+    exportEnv({ GITHUB_TOKEN: "g", SONAR_TOKEN: "s", OPENROUTER_API_KEY: "k", PATH: "/other" }, target);
+    expect(target).toEqual({ OPENROUTER_API_KEY: "k", PATH: "/bin" });
   });
 });

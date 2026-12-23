@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { baseline, runChecks } from "./checks.js";
-import { loadConfig } from "./config.js";
+import { exportEnv, loadConfig } from "./config.js";
 import { createOmegaCrew } from "./crew.js";
 import { changedFiles, commitAll, currentBranch, diffText, findCommit, head, prepareClone, pushBranch, resetClean, restore } from "./git.js";
 import { createPrOpener } from "./github.js";
@@ -19,12 +19,11 @@ export function realDeps(root: string): { cfg: ReturnType<typeof loadConfig>; de
   const max = arg("max");
   if (only) cfg.targets = cfg.targets.filter((t) => only.split(",").includes(t.repo));
   if (max) cfg.targets = cfg.targets.map((t) => ({ ...t, maxIssues: Number(max) }));
-  for (const [k, v] of Object.entries(cfg.env)) if (process.env[k] === undefined) process.env[k] = v;
+  exportEnv(cfg.env);
   // Public SonarQube Cloud projects can be read without a token; one is used when present.
   const token = cfg.env.SONAR_TOKEN ?? "";
-  // Tirion gets the model key it needs but never the SonarQube token (it must not be able to write it into code).
+  // Tirion gets the model key it needs but never the SonarQube or GitHub token (exportEnv leaves them out).
   const tirionEnv: NodeJS.ProcessEnv = { ...process.env };
-  delete tirionEnv.SONAR_TOKEN;
   tirionEnv.TIRION_SETTINGS_PATH ??= join(root, "tirion.settings.toml");
   tirionEnv.TIRION_BUILD_PROVIDER_PROFILE ??= "openrouter";
   tirionEnv.TIRION_BUILD_BASE_MODEL ??= cfg.env.GS_TIRION_MODEL ?? "deepseek/deepseek-v4-flash";
