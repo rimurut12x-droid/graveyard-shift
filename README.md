@@ -148,6 +148,12 @@ Besides every fix in the shift, Tirion wrote these parts of this repo from a pro
 
 The rest was written with Claude Code.
 
+### AI tools used besides Tirion
+
+- Claude Code: design, the rest of the code, tests, docs and the demo video's Remotion code.
+- Omega with DeepSeek V4 Flash through OpenRouter: the triager and verifier agents. Tirion ran on the same model.
+- ElevenLabs: the voice in the demo video.
+
 ## Repo map
 
 | Path | What |
