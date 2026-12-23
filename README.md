@@ -69,6 +69,15 @@ The shift is built to be killed. `scripts/chaos-kill.sh` sends `kill -9` to the 
 
 Each restart shows in the report timeline with its UTC time.
 
+**Try it yourself.** One command, about three minutes. It needs Tirion on `PATH` and an OpenRouter key. No SonarQube token, no GitHub token, and nothing is pushed:
+
+```bash
+npm install
+OPENROUTER_API_KEY=... npm run plug-test
+```
+
+It starts a small shift on one public repo, waits until one issue is done and the next has started, sends `kill -9`, starts the shift again, and prints PASS or FAIL for three checks: the shift resumed, no finished issue was done twice, and the interrupted issue was finished.
+
 ## Run it
 
 Requirements: Node 22+, git, Tirion on `PATH`, an OpenRouter key, SonarQube Cloud projects for the target repos (public projects need no token).
@@ -116,6 +125,17 @@ npm run shift -- status --shift 2026-12-23
 
 Settings: `GS_MODEL` (Omega crew model, default `openrouter:deepseek/deepseek-v4-flash`), `GS_TIRION_MODEL` (Tirion model, default `deepseek/deepseek-v4-flash`), `GS_PATROL_MIN` (minutes between patrol rescans, default 30), `GS_ANALYSIS_WAIT_MIN` (how long to wait for a SonarQube analysis, default 3), `GS_GITHUB_OWNER` (the account that owns the target repos).
 
+## Built with Tirion
+
+Besides every fix in the shift, Tirion wrote these parts of this repo from a prompt:
+
+- the `status` command (`src/status.ts`),
+- "Needs you" and "Notes from the crew" in the Morning Report (we edited the wording of the notes),
+- the pull-the-plug test (`src/plug.ts`, `scripts/plug-test.mts`). We fixed three things in it after review: an unread output pipe, events printed twice after the restart, and a check that passed when nothing had been interrupted,
+- the fix for a SonarQube finding in `scripts/smoke-tirion.mts`.
+
+The rest was written with Claude Code.
+
 ## Repo map
 
 | Path | What |
@@ -126,9 +146,10 @@ Settings: `GS_MODEL` (Omega crew model, default `openrouter:deepseek/deepseek-v4
 | `src/tirion.ts` | Headless Tirion runner and the fix prompt |
 | `src/sonar.ts` | SonarQube Cloud API client and the wait for analysis |
 | `src/github.ts` | Opens or reuses the pull request for a shift branch |
+| `src/plug.ts` | Checks for the pull-the-plug test |
 | `src/status.ts` | Progress of a running shift |
 | `src/report.ts` | Morning Report (Markdown, HTML, JSON) from the run log |
-| `scripts/` | Supervisor, chaos kill, smoke tests |
+| `scripts/` | Supervisor, chaos kill, pull-the-plug test, smoke tests |
 | `runs/<date>/` | Each shift's report, full timestamped log and supervisor log |
 
 All times in logs and reports are UTC.

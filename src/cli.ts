@@ -42,6 +42,8 @@ export function realDeps(root: string): { cfg: ReturnType<typeof loadConfig>; de
   if (cfg.env.GITHUB_TOKEN) deps.openPr = createPrOpener({ token: cfg.env.GITHUB_TOKEN, owner: cfg.env.GS_GITHUB_OWNER ?? "rimurut12x-droid" });
   if (process.argv.includes("--no-push")) {
     delete deps.openPr;
+    // --no-push: clone over public HTTPS without a deploy key.
+    cfg.targets = cfg.targets.map((t) => ({ ...t, deployKey: "" }));
     // Dry runs: keep kept commits local, skip the push and the branch analysis wait.
     deps.git = { ...deps.git, pushBranch: async () => {} };
     deps.runScan = async () => ({ ok: false, output: "dry run: not pushed" });

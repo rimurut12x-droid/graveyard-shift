@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
-    "shift": "tsx src/cli.ts"
+    "shift": "tsx src/cli.ts",
+    "plug-test": "tsx scripts/plug-test.mts"
   },
   "dependencies": {
     "@future-agi/omega-core": "^1.9.0"
