@@ -66,8 +66,16 @@ async function main() {
     const { writeReport } = await import("./report.js");
     const out = writeReport(root, shiftId);
     console.log(`report: ${out.join(", ")}`);
+  } else if (cmd === "status") {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { createLog } = await import("./log.js");
+    const { renderStatus } = await import("./status.js");
+    const meta = JSON.parse(readFileSync(join(root, "state", shiftId, "meta.json"), "utf8"));
+    const log = createLog(join(root, "state", shiftId, "log.jsonl"), []);
+    console.log(renderStatus(meta, log.read()));
   } else {
-    console.error("usage: npm run shift -- plan|run|report [--shift <id>] [--hours <n> | --until <ISO>]");
+    console.error("usage: npm run shift -- plan|run|report|status [--shift <id>] [--hours <n> | --until <ISO>]");
     process.exit(2);
   }
 }
