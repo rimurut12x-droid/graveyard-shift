@@ -4,7 +4,7 @@
 
 Graveyard Shift is an unattended crew that works through the SonarQube Cloud issues in your repositories while nobody is watching. An Omega crew picks each issue and judges each fix. Tirion makes every code change. SonarQube Cloud is the referee. When you come back you get one pull request per repo, each with its own SonarQube quality gate, and a Morning Report that says what was kept, what was thrown away and why.
 
-Built for the WeMakeDevs Night Shift hackathon. [SonarQube Cloud project](https://sonarcloud.io/project/overview?id=rimurut12x-droid_graveyard-shift)
+Built for the WeMakeDevs Night Shift hackathon. [Demo video](https://youtu.be/6V9ShAW0rco) · [SonarQube Cloud project](https://sonarcloud.io/project/overview?id=rimurut12x-droid_graveyard-shift)
 
 ## The real run
 
