@@ -131,7 +131,7 @@ Besides every fix in the shift, Tirion wrote these parts of this repo from a pro
 
 - the `status` command (`src/status.ts`),
 - "Needs you" and "Notes from the crew" in the Morning Report (we edited the wording of the notes),
-- the pull-the-plug test (`src/plug.ts`, `scripts/plug-test.mts`). We fixed three things in it after review: an unread output pipe, events printed twice after the restart, and a check that passed when nothing had been interrupted,
+- the pull-the-plug test (`src/plug.ts`, `scripts/plug-test.mts`). We fixed three things in it after review: an unread output pipe, events printed twice after the restart, and a check that passed when nothing had been interrupted. SonarQube Cloud then failed our own quality gate on it (command argument injection), and Tirion wrote that fix too,
 - the fix for a SonarQube finding in `scripts/smoke-tirion.mts`.
 
 The rest was written with Claude Code.

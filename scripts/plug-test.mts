@@ -65,7 +65,16 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /* ------------------------------------------------------------------ */
 
 async function main(): Promise<number> {
-  const repo = process.argv[2] ?? "oikos";
+  const rawRepo = process.argv[2] ?? "oikos";
+  const targetsRaw = readFileSync(join(ROOT, "targets.json"), "utf8");
+  const targetsData = JSON.parse(targetsRaw) as { targets: Array<{ repo: string }> };
+  const target = targetsData.targets.find((t) => t.repo === rawRepo);
+  if (!target) {
+    const known = targetsData.targets.map((t) => t.repo).join(", ");
+    console.error(`Unknown repo "${rawRepo}". Known repos: ${known}`);
+    return 1;
+  }
+  const repo = target.repo;
   const shiftId = `plug-${Date.now()}`;
   const stateDir = join(ROOT, "state", shiftId);
   mkdirSync(stateDir, { recursive: true });
