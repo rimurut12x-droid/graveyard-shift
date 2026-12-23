@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Morning Report: Graveyard Shift 2026-12-23</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<p class="eyebrow">Graveyard Shift · Morning Report · shift 2026-12-23</p>
+<h1>While you were away, Graveyard Shift fixed 81 of 153 SonarQube issues across 14 repos. Every kept change passed the repo's own checks.</h1>
+<section class="stats">
+<div><b>81</b><span>kept</span></div><div><b>9</b><span>reverted</span></div><div><b>63</b><span>skipped</span></div><div><b>8 h 0 min</b><span>unattended</span></div><div><b>1</b><span>crash resumes</span></div>
+</section>
+<h2>Needs you</h2><ul><li>Fix first: tapesight PR #1 did not pass the SonarQube quality gate.</li>
+<li>Fix first: elfworks PR #1 did not pass the SonarQube quality gate.</li>
+<li>Ready to review: 12 pull requests passed the quality gate (kintsugi #1, strikeline #1, stopgap #1, yoink-gift-swap #1, headcount #1, tickmark #1, oikos #2, theseus #1, token-inbox #1, because #1, offangle #1, workings #1).</li>
+<li>Left for a human: 63 issues the triager did not call a safe one-file fix.</li></ul>
+<h2>Notes from the crew</h2><ul><li>Triager: I said no to 63 issues. Sorry, those are yours.</li>
+<li>Tirion: 105 runs, reported cost $0.43. No coffee breaks.</li>
+<li>Verifier: 8 edits passed every test and I still threw them out. Green is not the same as right.</li>
+<li>The plug: pulled 1 time. We noticed. We carried on.</li></ul>
+<h2>Repos</h2>
+<table><thead><tr><th>Repo</th><th>Kept</th><th>Reverted</th><th>Skipped</th><th>Bugs / Vulns / Smells on main</th><th>New in the PR</th><th>Quality gate (main → PR)</th><th></th></tr></thead><tbody>
+<tr><td>tapesight</td><td class="num">10<span class="of"> / 19</span></td><td>none</td><td class="num">9</td><td class="num">13 / 4 / 1</td><td class="num">1 / 0 / 0</td><td><span class="gate NONE">NONE</span> → <span class="gate ERROR">ERROR</span></td><td><a href="https://github.com/rimurut12x-droid/tapesight/pull/1">PR #1</a></td></tr>
+<tr><td>kintsugi</td><td class="num">4<span class="of"> / 13</span></td><td>none</td><td class="num">9</td><td class="num">0 / 4 / 9</td><td class="num">0 / 0 / 0</td><td><span class="gate NONE">NONE</span> → <span class="gate OK">OK</span></td><td><a href="https://github.com/rimurut12x-droid/kintsugi/pull/1">PR #1</a></td></tr>
+<tr><td>strikeline</td><td class="num">6<span class="of"> / 10</span></td><td>none</td><td class="num">4</td><td class="num">6 / 3 / 1</td><td class="num">0 / 0 / 0</td><td><span class="gate NONE">NONE</span> → <span class="gate OK">OK</span></td><td><a href="https://github.com/rimurut12x-droid/strikeline/pull/1">PR #1</a></td></tr>
+<tr><td>stopgap</td><td class="num">8<span class="of"> / 10</span></td><td>none</td><td class="num">2</td><td class="num">8 / 1 / 1</td><td class="num">0 / 0 / 0</td><td><span class="gate NONE">NONE</span> → <span class="gate OK">OK</span></td><td><a href="https://github.com/rimurut12x-droid/stopgap/pull/1">PR #1</a></td></tr>
+<tr><td>yoink-gift-swap</td><td class="num">5<span class="of"> / 9</span></td><td>none</td><td class="num">4</td><td class="num">0 / 9 / 0</td><td class="num">0 / 0 / 0</td><td><span class="gate NONE">NONE</span> → <span class="gate OK">OK</span></td><td><a href="https://github.com/rimurut12x-droid/yoink-gift-swap/pull/1">PR #1</a></td></tr>
+<tr><td>headcount</td><td class="num">5<span class="of"> / 9</span></td><td>none</td><td class="num">4</td><td class="num">7 / 1 / 1</td><td class="num">0 / 0 / 0</td><td><span class="gate NONE">NONE</span> → <span class="gate OK">OK</span></td><td><a href="https://github.com/rimurut12x-droid/headcount/pull/1">PR #1</a></td></tr>
+<tr><td>tickmark</td><td class="num">3<span class="of"> / 7</span></td><td>verifier_rejected 1</td><td class="num">3</td><td class="num">2 / 1 / 4</td><td class="num">0 / 0 / 0</td><td><span class="gate NONE">NONE</span> → <span class="gate OK">OK</span></td><td><a href="https://github.com/rimurut12x-droid/tickmark/pull/1">PR #1</a></td></tr>
+<tr><td>oikos</td><td class="num">2<span class="of"> / 3</span></td><td>none</td><td class="num">1</td><td class="num">1 / 0 / 2</td><td class="num">0 / 0 / 0</td><td><span class="gate NONE">NONE</span> → <span class="gate OK">OK</span></td><td><a href="https://github.com/rimurut12x-droid/oikos/pull/2">PR #2</a></td></tr>
+<tr><td>theseus</td><td class="num">1<span class="of"> / 11</span></td><td>verifier_rejected 3, checks 1</td><td class="num">6</td><td class="num">1 / 2 / 8</td><td class="num">0 / 0 / 0</td><td><span class="gate NONE">NONE</span> → <span class="gate OK">OK</span></td><td><a href="https://github.com/rimurut12x-droid/theseus/pull/1">PR #1</a></td></tr>
+<tr><td>token-inbox</td><td class="num">10<span class="of"> / 13</span></td><td>none</td><td class="num">3</td><td class="num">5 / 7 / 1</td><td class="num">0 / 0 / 0</td><td><span class="gate NONE">NONE</span> → <span class="gate OK">OK</span></td><td><a href="https://github.com/rimurut12x-droid/token-inbox/pull/1">PR #1</a></td></tr>
+<tr><td>because</td><td class="num">9<span class="of"> / 13</span></td><td>verifier_rejected 1</td><td class="num">3</td><td class="num">11 / 1 / 1</td><td class="num">0 / 0 / 0</td><td><span class="gate NONE">NONE</span> → <span class="gate OK">OK</span></td><td><a href="https://github.com/rimurut12x-droid/because/pull/1">PR #1</a></td></tr>
+<tr><td>offangle</td><td class="num">4<span class="of"> / 9</span></td><td>none</td><td class="num">5</td><td class="num">6 / 3 / 0</td><td class="num">0 / 0 / 0</td><td><span class="gate NONE">NONE</span> → <span class="gate OK">OK</span></td><td><a href="https://github.com/rimurut12x-droid/offangle/pull/1">PR #1</a></td></tr>
+<tr><td>workings</td><td class="num">9<span class="of"> / 16</span></td><td>verifier_rejected 3</td><td class="num">4</td><td class="num">3 / 0 / 13</td><td class="num">0 / 0 / 0</td><td><span class="gate NONE">NONE</span> → <span class="gate OK">OK</span></td><td><a href="https://github.com/rimurut12x-droid/workings/pull/1">PR #1</a></td></tr>
+<tr><td>elfworks</td><td class="num">5<span class="of"> / 11</span></td><td>none</td><td class="num">6</td><td class="num">3 / 6 / 1</td><td class="num">0 / 0 / 1</td><td><span class="gate NONE">NONE</span> → <span class="gate ERROR">ERROR</span></td><td><a href="https://github.com/rimurut12x-droid/elfworks/pull/1">PR #1</a></td></tr>
+</tbody></table>
+<h2>Timeline (UTC)</h2><ol class="timeline"><li><time>2026-12-23 05:22:46 UTC</time> shift started</li>
+<li><time>2026-12-23 05:41:15 UTC</time> oikos: pull request #2 opened for SonarQube to analyse</li>
+<li><time>2026-12-23 05:41:47 UTC</time> oikos finished: 2 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 06:05:40 UTC</time> tickmark: pull request #1 opened for SonarQube to analyse</li>
+<li><time>2026-12-23 06:06:15 UTC</time> tickmark finished: 3 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 06:13:57 UTC</time> pull-the-plug: shift process killed with kill -9</li>
+<li><time>2026-12-23 06:13:57 UTC</time> shift process died (exit 137), restarting in 5 s</li>
+<li><time>2026-12-23 06:14:04 UTC</time> process restarted, resumed with AaKcpNciWWO62sh16DB_ (105 issues already done, not redone)</li>
+<li><time>2026-12-23 06:16:53 UTC</time> yoink-gift-swap: pull request #1 opened for SonarQube to analyse</li>
+<li><time>2026-12-23 06:17:27 UTC</time> yoink-gift-swap finished: 5 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 06:18:52 UTC</time> headcount: pull request #1 opened for SonarQube to analyse</li>
+<li><time>2026-12-23 06:19:24 UTC</time> headcount finished: 3 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 06:22:05 UTC</time> offangle: pull request #1 opened for SonarQube to analyse</li>
+<li><time>2026-12-23 06:22:38 UTC</time> offangle finished: 4 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 06:24:32 UTC</time> strikeline: pull request #1 opened for SonarQube to analyse</li>
+<li><time>2026-12-23 06:25:05 UTC</time> strikeline finished: 6 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 06:25:48 UTC</time> stopgap: pull request #1 opened for SonarQube to analyse</li>
+<li><time>2026-12-23 06:26:51 UTC</time> stopgap finished: 7 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 06:33:50 UTC</time> theseus: pull request #1 opened for SonarQube to analyse</li>
+<li><time>2026-12-23 06:34:22 UTC</time> theseus finished: 1 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 06:43:09 UTC</time> elfworks: pull request #1 opened for SonarQube to analyse</li>
+<li><time>2026-12-23 06:43:41 UTC</time> elfworks finished: 3 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 06:44:17 UTC</time> kintsugi: pull request #1 opened for SonarQube to analyse</li>
+<li><time>2026-12-23 06:45:20 UTC</time> kintsugi finished: 4 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 06:45:29 UTC</time> token-inbox: pull request #1 opened for SonarQube to analyse</li>
+<li><time>2026-12-23 06:46:03 UTC</time> token-inbox finished: 9 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 06:46:53 UTC</time> because: pull request #1 opened for SonarQube to analyse</li>
+<li><time>2026-12-23 06:47:57 UTC</time> because finished: 9 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 06:52:42 UTC</time> workings: pull request #1 opened for SonarQube to analyse</li>
+<li><time>2026-12-23 06:53:13 UTC</time> workings finished: 7 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 06:53:30 UTC</time> tapesight: pull request #1 opened for SonarQube to analyse</li>
+<li><time>2026-12-23 06:54:02 UTC</time> tapesight finished: 10 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 07:24:09 UTC</time> patrol round 1: SonarQube rescanned, 1 new issue queued, 15 reverted issues retried</li>
+<li><time>2026-12-23 07:26:23 UTC</time> stopgap finished: 8 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 07:32:16 UTC</time> tickmark finished: 3 kept, branch pushed, SonarQube analysis failed</li>
+<li><time>2026-12-23 07:38:35 UTC</time> headcount finished: 5 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 07:42:13 UTC</time> theseus finished: 1 kept, branch pushed, SonarQube analysis failed</li>
+<li><time>2026-12-23 07:43:43 UTC</time> token-inbox finished: 10 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 07:44:50 UTC</time> elfworks finished: 4 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 07:48:03 UTC</time> strikeline finished: 6 kept, branch pushed, SonarQube analysis failed</li>
+<li><time>2026-12-23 07:52:51 UTC</time> tapesight finished: 10 kept, branch pushed, SonarQube analysis failed</li>
+<li><time>2026-12-23 07:54:17 UTC</time> workings finished: 9 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 08:24:27 UTC</time> patrol round 2: SonarQube rescanned, 1 new issue queued, 0 reverted issues retried</li>
+<li><time>2026-12-23 08:26:35 UTC</time> elfworks finished: 5 kept, branch pushed and analysed by SonarQube Cloud</li>
+<li><time>2026-12-23 13:20:55 UTC</time> shift ended</li></ol>
+<h2>Kept</h2><ul><li><code>1c5cccf</code> tapesight: typescript:S9383 in <code>app/src/companion.ts</code></li>
+<li><code>11a7026</code> tapesight: typescript:S9383 in <code>app/src/main.ts</code></li>
+<li><code>ab31a95</code> tapesight: typescript:S9383 in <code>app/src/main.ts</code></li>
+<li><code>d038a9c</code> tapesight: typescript:S9383 in <code>app/src/main.ts</code></li>
+<li><code>d57cd3d</code> tapesight: javascript:S6544 in <code>server/lib/app.mjs</code></li>
+<li><code>b7ad665</code> tapesight: javascript:S2259 in <code>server/lib/app.mjs</code></li>
+<li><code>c414784</code> tapesight: javascript:S9383 in <code>server/lib/app.mjs</code></li>
+<li><code>5251ae4</code> tapesight: javascript:S9383 in <code>server/lib/market.mjs</code></li>
+<li><code>27b73cc</code> tapesight: javascript:S9383 in <code>server/lib/telegram.mjs</code></li>
+<li><code>39e18e8</code> tapesight: javascript:S9383 in <code>server/lib/volatility.mjs</code></li>
+<li><code>9b93695</code> kintsugi: typescript:S8786 in <code>core/stack.ts</code></li>
+<li><code>67ea56a</code> kintsugi: typescript:S8786 in <code>core/stack.ts</code></li>
+<li><code>a7fb0d2</code> kintsugi: typescript:S8786 in <code>core/stack.ts</code></li>
+<li><code>f6b1cbf</code> kintsugi: typescript:S4036 in <code>scripts/backtest/run.ts</code></li>
+<li><code>fe620b4</code> strikeline: typescript:S9383 in <code>keeper/fund-burner.ts</code></li>
+<li><code>14b9cc7</code> strikeline: typescript:S9383 in <code>keeper/keeper.ts</code></li>
+<li><code>38083c3</code> strikeline: typescript:S9383 in <code>keeper/test-mint.ts</code></li>
+<li><code>9d9a970</code> strikeline: typescript:S9383 in <code>keeper/verify.ts</code></li>
+<li><code>e9b6e47</code> strikeline: typescript:S6848 in <code>web/src/App.tsx</code></li>
+<li><code>744f897</code> strikeline: typescript:S9383 in <code>web/src/main.ts</code></li>
+<li><code>b6f9a77</code> stopgap: jssecurity:S5696 in <code>public/app.js</code></li>
+<li><code>e8c824c</code> stopgap: javascript:S9383 in <code>public/app.js</code></li>
+<li><code>365d77e</code> stopgap: javascript:S9383 in <code>public/app.js</code></li>
+<li><code>00db25d</code> stopgap: javascript:S9383 in <code>public/app.js</code></li>
+<li><code>0001133</code> stopgap: javascript:S9383 in <code>public/app.js</code></li>
+<li><code>553a6c5</code> stopgap: javascript:S9383 in <code>public/app.js</code></li>
+<li><code>f405143</code> stopgap: javascript:S9383 in <code>public/app.js</code></li>
+<li><code>b7686ab</code> stopgap: javascript:S8786 in <code>src/env.mjs</code></li>
+<li><code>3ae3e78</code> yoink-gift-swap: javascript:S5443 in <code>video/record.mjs</code></li>
+<li><code>867aad5</code> yoink-gift-swap: jssecurity:S8707 in <code>video/make-music.mjs</code></li>
+<li><code>d4e25b0</code> yoink-gift-swap: jssecurity:S8707 in <code>video/record.mjs</code></li>
+<li><code>2fd6a58</code> yoink-gift-swap: javascript:S4036 in <code>video/make-voice.mjs</code></li>
+<li><code>ce080ad</code> yoink-gift-swap: javascript:S4036 in <code>video/make-voice.mjs</code></li>
+<li><code>0202696</code> headcount: jssecurity:S5696 in <code>public/app.js</code></li>
+<li><code>33bf5d2</code> headcount: javascript:S9383 in <code>public/app.js</code></li>
+<li><code>c36edae</code> headcount: javascript:S9383 in <code>public/app.js</code></li>
+<li><code>ccd8a59</code> headcount: Web:InputWithoutLabelCheck in <code>public/index.html</code></li>
+<li><code>c08e536</code> headcount: javascript:S8786 in <code>src/env.mjs</code></li>
+<li><code>1c9d3c6</code> tickmark: javascript:S9383 in <code>src/frontend/panel.jsx</code></li>
+<li><code>85894b5</code> tickmark: javascript:S7773 in <code>src/core/attributes.js</code></li>
+<li><code>69a33e2</code> tickmark: javascript:S7773 in <code>src/core/attributes.js</code></li>
+<li><code>70d854a</code> oikos: typescript:S2871 in <code>src/lib/client-context.ts</code></li>
+<li><code>9fc24c7</code> oikos: typescript:S8786 in <code>src/lib/verify.ts</code></li>
+<li><code>fae334d</code> theseus: typescript:S9011 in <code>src/components/LiveForm.tsx</code></li>
+<li><code>552d74b</code> token-inbox: jssecurity:S5696 in <code>public/app.js</code></li>
+<li><code>bce2176</code> token-inbox: javascript:S6418 in <code>src/solana.mjs</code></li>
+<li><code>9376e64</code> token-inbox: javascript:S9383 in <code>public/app.js</code></li>
+<li><code>a3a60d6</code> token-inbox: jssecurity:S7044 in <code>public/app.js</code></li>
+<li><code>78adb2c</code> token-inbox: javascript:S9383 in <code>public/app.js</code></li>
+<li><code>87dd333</code> token-inbox: javascript:S9383 in <code>public/app.js</code></li>
+<li><code>ef3bd82</code> token-inbox: css:S4649 in <code>public/style.css</code></li>
+<li><code>8180b9e</code> token-inbox: jssecurity:S7044 in <code>scripts/devnet-e2e.mjs</code></li>
+<li><code>d5ec9f2</code> token-inbox: javascript:S9383 in <code>server.mjs</code></li>
+<li><code>6351ca4</code> token-inbox: javascript:S8786 in <code>src/env.mjs</code></li>
+<li><code>9ce5b4e</code> because: javascript:S9383 in <code>public/app.js</code></li>
+<li><code>80b2274</code> because: javascript:S9383 in <code>public/app.js</code></li>
+<li><code>629acca</code> because: javascript:S9383 in <code>public/app.js</code></li>
+<li><code>21414e6</code> because: javascript:S9383 in <code>public/app.js</code></li>
+<li><code>f7c365c</code> because: Web:InputWithoutLabelCheck in <code>public/index.html</code></li>
+<li><code>0832946</code> because: javascript:S9383 in <code>server.mjs</code></li>
+<li><code>654bbb3</code> because: javascript:S8786 in <code>src/env.mjs</code></li>
+<li><code>bf1edf9</code> because: javascript:S9383 in <code>src/watch.mjs</code></li>
+<li><code>1312231</code> because: jssecurity:S8476 in <code>public/app.js</code></li>
+<li><code>d7e4fa5</code> offangle: javascript:S2259 in <code>src/main.js</code></li>
+<li><code>0c2a9a6</code> offangle: javascript:S2259 in <code>src/main.js</code></li>
+<li><code>b017124</code> offangle: javascript:S2259 in <code>src/main.js</code></li>
+<li><code>c963a4b</code> offangle: javascript:S4036 in <code>video/make-voice.mjs</code></li>
+<li><code>68ae23a</code> workings: typescript:S2871 in <code>src/probes/ibge.ts</code></li>
+<li><code>4d8c201</code> workings: typescript:S2871 in <code>src/probes/ibge.ts</code></li>
+<li><code>ce1bf7c</code> workings: typescript:S8786 in <code>src/cli.ts</code></li>
+<li><code>fd28e48</code> workings: typescript:S8786 in <code>src/probes/common.ts</code></li>
+<li><code>9551fed</code> workings: typescript:S6959 in <code>src/probes/nwsTemp.ts</code></li>
+<li><code>ab9ffdd</code> workings: typescript:S8786 in <code>src/probes/releases.ts</code></li>
+<li><code>6516500</code> workings: typescript:S8786 in <code>src/probes/swpc.ts</code></li>
+<li><code>f70a95f</code> workings: typescript:S7773 in <code>src/probes/releases.ts</code></li>
+<li><code>f367e5c</code> workings: typescript:S7773 in <code>src/probes/wiki.ts</code></li>
+<li><code>e5439f0</code> elfworks: javascript:S8786 in <code>netlify/server/gifts.mjs</code></li>
+<li><code>32062eb</code> elfworks: javascript:S9383 in <code>netlify/server/index.mjs</code></li>
+<li><code>b3eb59f</code> elfworks: Web:InputWithoutLabelCheck in <code>public/workshop.html</code></li>
+<li><code>f033a51</code> elfworks: jssecurity:S8707 in <code>video/make-music.mjs</code></li>
+<li><code>fde3062</code> elfworks: javascript:S8786 in <code>netlify/server/gifts.mjs</code></li></ul>
+<h2>Reverted, and why</h2><ul><li><b>verifier_rejected</b> tickmark: javascript:S7767 in <code>src/core/sampling.js</code> <span class="detail">The diff removes `a |= 0;` and changes `a = (a + 0x6d2b79f5) | 0` to `a += 0x6d2b79f5;`, which modifies the algorithm's behavior (the truncation to 32-bit integer is necessary for the PRNG to work correctly across all engines). This is not merely using `Math.trunc` as the rule suggests; it deletes t</span></li>
+<li><b>verifier_rejected</b> theseus: typescript:S8786 in <code>core/changelog.ts</code> <span class="detail">The change merely makes quantifiers lazy (adding '?') but does not eliminate the super-linear backtracking issue. Lazy quantifiers still allow extensive backtracking in many cases (e.g., unmatched brackets). The SonarQube rule S8786 requires simplification to reduce runtime, but this diff does not s</span></li>
+<li><b>verifier_rejected</b> theseus: typescript:S8786 in <code>core/changelog.ts</code> <span class="detail">The change replaces a literal space in the regex /^(#{1,6})\s+(.*)$/ with a character class [\t ]+, but the issue is about super-linear performance due to backtracking. The original \s+ already matches any whitespace and is not a problematic pattern for backtracking. This change does not address the</span></li>
+<li><b>checks</b> theseus: typescript:S8786 in <code>core/failures.ts</code> <span class="detail">test:     [90m 13|[39m   it(&quot;returns [] for clean output&quot;, () =&gt; expect(failingTests(&quot;all goo… |  | [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m |  | </span></li>
+<li><b>verifier_rejected</b> theseus: typescript:S8786 in <code>core/failures.ts</code> <span class="detail">The new regex adds a negative lookahead (?:(?!\s+\d+m?s).)*? that alters behavior: it now captures only text that does not contain the trailing time pattern, whereas the original captured up to the time pattern greedily. This changes the captured group content for lines where the test name itself co</span></li>
+<li><b>verifier_rejected</b> because: javascript:S9383 in <code>public/app.js</code> <span class="detail">The diff adds async/await to the onclick handler, which changes the execution order: window.scrollTo now waits for openNote to complete, whereas originally it executed immediately. This is a behavior change beyond merely handling the promise. The rule can be satisfied without altering the sequence (</span></li>
+<li><b>verifier_rejected</b> workings: typescript:S8786 in <code>src/probes/releases.ts</code> <span class="detail">The change restricts the digit count in the version number from unlimited (\d+) to 1-3 digits, altering the set of matched strings. This is a behavior change, which is not allowed per the requirement that the diff does nothing else besides resolving the issue.</span></li>
+<li><b>verifier_rejected</b> workings: typescript:S8786 in <code>src/probes/swpc.ts</code> <span class="detail">The new regex changes the matching behavior: it no longer matches lines where numbers follow a parenthetical note (e.g., '1.2 3.4 5.6 (note) 7.8'). The original regex allowed parentheses interspersed with numbers; the new regex restricts parentheses to appear only after all numbers, which may exclud</span></li>
+<li><b>verifier_rejected</b> workings: typescript:S7773 in <code>src/probes/wiki.ts</code> <span class="detail">The diff replaces `Number.NaN` with `NaN`, which is the opposite of what the SonarQube issue (rule typescript:S7773) requests. The rule prefers `Number.NaN` over `NaN`, so the correct fix should change `NaN` to `Number.NaN`, not the other way around.</span></li></ul>
+<p class="foot">Every number comes from the shift's run log and from SonarQube Cloud analyses of main and of each repo's shift pull request. Fixes by Tirion, orchestrated by Omega, refereed by SonarQube.</p>
+</main></body></html>

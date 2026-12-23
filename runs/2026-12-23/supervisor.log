@@ -1,0 +1,8 @@
+2026-12-23T05:20:55Z supervisor start shift=2026-12-23 until=2026-12-23T13:20:55.877Z
+2026-12-23T05:20:55Z starting shift process
+2026-12-23T05:20:57Z chaos-kill armed: in 53 min
+2026-12-23T06:13:57Z chaos-kill: kill -9 5574 (pull the plug)
+2026-12-23T06:13:57Z shift process died (exit 137), restarting in 5 s
+2026-12-23T06:14:02Z starting shift process
+2026-12-23T13:20:55Z shift process exited 0 (done or deadline)
+2026-12-23T13:20:55Z supervisor end

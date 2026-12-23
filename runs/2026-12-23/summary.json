@@ -1,0 +1,1997 @@
+{
+  "shiftId": "2026-12-23",
+  "repos": [
+    {
+      "repo": "tapesight",
+      "planned": 19,
+      "openIssues": 18,
+      "attempted": 10,
+      "kept": 10,
+      "skipped": 9,
+      "reverted": {},
+      "gate": [
+        "test"
+      ],
+      "excluded": [],
+      "before": {
+        "counts": {
+          "bugs": 13,
+          "vulnerabilities": 4,
+          "code_smells": 1,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "NONE",
+          "conditions": []
+        }
+      },
+      "after": {
+        "counts": {
+          "bugs": 1,
+          "vulnerabilities": 0,
+          "code_smells": 0,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "ERROR",
+          "conditions": [
+            {
+              "status": "ERROR",
+              "metricKey": "new_reliability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "3"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_maintainability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_duplicated_lines_density",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "3",
+              "actualValue": "0.0"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_hotspots_reviewed",
+              "comparator": "LT",
+              "periodIndex": 1,
+              "errorThreshold": "100",
+              "actualValue": "100.0"
+            }
+          ]
+        },
+        "scanOk": true
+      },
+      "compareUrl": "https://github.com/rimurut12x-droid/tapesight/compare/main...graveyard-shift/2026-12-23",
+      "pr": {
+        "number": 1,
+        "url": "https://github.com/rimurut12x-droid/tapesight/pull/1"
+      },
+      "keptList": [
+        {
+          "issue": "AaKcoz2gvdg4iIux3pgv",
+          "rule": "typescript:S9383",
+          "file": "app/src/companion.ts",
+          "sha": "1c5cccf"
+        },
+        {
+          "issue": "AaKcoz2evdg4iIux3pgr",
+          "rule": "typescript:S9383",
+          "file": "app/src/main.ts",
+          "sha": "11a7026"
+        },
+        {
+          "issue": "AaKcoz2evdg4iIux3pgs",
+          "rule": "typescript:S9383",
+          "file": "app/src/main.ts",
+          "sha": "ab31a95"
+        },
+        {
+          "issue": "AaKcoz2evdg4iIux3pgt",
+          "rule": "typescript:S9383",
+          "file": "app/src/main.ts",
+          "sha": "d038a9c"
+        },
+        {
+          "issue": "AaKcoz1Mvdg4iIux3pgh",
+          "rule": "javascript:S6544",
+          "file": "server/lib/app.mjs",
+          "sha": "d57cd3d"
+        },
+        {
+          "issue": "AaKcoz1Mvdg4iIux3pgj",
+          "rule": "javascript:S2259",
+          "file": "server/lib/app.mjs",
+          "sha": "b7ad665"
+        },
+        {
+          "issue": "AaKcoz1Mvdg4iIux3pgk",
+          "rule": "javascript:S9383",
+          "file": "server/lib/app.mjs",
+          "sha": "c414784"
+        },
+        {
+          "issue": "AaKcoz2Zvdg4iIux3pgn",
+          "rule": "javascript:S9383",
+          "file": "server/lib/market.mjs",
+          "sha": "5251ae4"
+        },
+        {
+          "issue": "AaKcoz2Yvdg4iIux3pgm",
+          "rule": "javascript:S9383",
+          "file": "server/lib/telegram.mjs",
+          "sha": "27b73cc"
+        },
+        {
+          "issue": "AaKcoz2cvdg4iIux3pgq",
+          "rule": "javascript:S9383",
+          "file": "server/lib/volatility.mjs",
+          "sha": "39e18e8"
+        }
+      ],
+      "revertedList": []
+    },
+    {
+      "repo": "kintsugi",
+      "planned": 13,
+      "openIssues": 13,
+      "attempted": 4,
+      "kept": 4,
+      "skipped": 9,
+      "reverted": {},
+      "gate": [
+        "test",
+        "build"
+      ],
+      "excluded": [],
+      "before": {
+        "counts": {
+          "bugs": 0,
+          "vulnerabilities": 4,
+          "code_smells": 9,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "NONE",
+          "conditions": []
+        }
+      },
+      "after": {
+        "counts": {
+          "bugs": 0,
+          "vulnerabilities": 0,
+          "code_smells": 0,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "OK",
+          "conditions": [
+            {
+              "status": "OK",
+              "metricKey": "new_reliability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_maintainability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_duplicated_lines_density",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "3",
+              "actualValue": "0.0"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_hotspots_reviewed",
+              "comparator": "LT",
+              "periodIndex": 1,
+              "errorThreshold": "100",
+              "actualValue": "100.0"
+            }
+          ]
+        },
+        "scanOk": true
+      },
+      "compareUrl": "https://github.com/rimurut12x-droid/kintsugi/compare/main...graveyard-shift/2026-12-23",
+      "pr": {
+        "number": 1,
+        "url": "https://github.com/rimurut12x-droid/kintsugi/pull/1"
+      },
+      "keptList": [
+        {
+          "issue": "AaKcnjc9GtWkGDwQsc4I",
+          "rule": "typescript:S8786",
+          "file": "core/stack.ts",
+          "sha": "9b93695"
+        },
+        {
+          "issue": "AaKcnjc9GtWkGDwQsc4K",
+          "rule": "typescript:S8786",
+          "file": "core/stack.ts",
+          "sha": "67ea56a"
+        },
+        {
+          "issue": "AaKcnjc9GtWkGDwQsc4L",
+          "rule": "typescript:S8786",
+          "file": "core/stack.ts",
+          "sha": "a7fb0d2"
+        },
+        {
+          "issue": "AaKcnjeVGtWkGDwQsc4S",
+          "rule": "typescript:S4036",
+          "file": "scripts/backtest/run.ts",
+          "sha": "f6b1cbf"
+        }
+      ],
+      "revertedList": []
+    },
+    {
+      "repo": "strikeline",
+      "planned": 10,
+      "openIssues": 10,
+      "attempted": 6,
+      "kept": 6,
+      "skipped": 4,
+      "reverted": {},
+      "gate": [
+        "test",
+        "typecheck",
+        "build"
+      ],
+      "excluded": [],
+      "before": {
+        "counts": {
+          "bugs": 6,
+          "vulnerabilities": 3,
+          "code_smells": 1,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "NONE",
+          "conditions": []
+        }
+      },
+      "after": {
+        "counts": {
+          "bugs": 0,
+          "vulnerabilities": 0,
+          "code_smells": 0,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "OK",
+          "conditions": [
+            {
+              "status": "OK",
+              "metricKey": "new_reliability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_maintainability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_duplicated_lines_density",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "3",
+              "actualValue": "0.0"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_hotspots_reviewed",
+              "comparator": "LT",
+              "periodIndex": 1,
+              "errorThreshold": "100",
+              "actualValue": "100.0"
+            }
+          ]
+        },
+        "scanOk": true
+      },
+      "compareUrl": "https://github.com/rimurut12x-droid/strikeline/compare/main...graveyard-shift/2026-12-23",
+      "pr": {
+        "number": 1,
+        "url": "https://github.com/rimurut12x-droid/strikeline/pull/1"
+      },
+      "keptList": [
+        {
+          "issue": "AaKcozeOq_skhfTISsXb",
+          "rule": "typescript:S9383",
+          "file": "keeper/fund-burner.ts",
+          "sha": "fe620b4"
+        },
+        {
+          "issue": "AaKcozeQq_skhfTISsXd",
+          "rule": "typescript:S9383",
+          "file": "keeper/keeper.ts",
+          "sha": "14b9cc7"
+        },
+        {
+          "issue": "AaKcozeMq_skhfTISsXZ",
+          "rule": "typescript:S9383",
+          "file": "keeper/test-mint.ts",
+          "sha": "38083c3"
+        },
+        {
+          "issue": "AaKcozeNq_skhfTISsXa",
+          "rule": "typescript:S9383",
+          "file": "keeper/verify.ts",
+          "sha": "9d9a970"
+        },
+        {
+          "issue": "AaKcozeWq_skhfTISsXf",
+          "rule": "typescript:S6848",
+          "file": "web/src/App.tsx",
+          "sha": "e9b6e47"
+        },
+        {
+          "issue": "AaKcozeXq_skhfTISsXg",
+          "rule": "typescript:S9383",
+          "file": "web/src/main.ts",
+          "sha": "744f897"
+        }
+      ],
+      "revertedList": []
+    },
+    {
+      "repo": "stopgap",
+      "planned": 10,
+      "openIssues": 10,
+      "attempted": 8,
+      "kept": 8,
+      "skipped": 2,
+      "reverted": {},
+      "gate": [
+        "test"
+      ],
+      "excluded": [],
+      "before": {
+        "counts": {
+          "bugs": 8,
+          "vulnerabilities": 1,
+          "code_smells": 1,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "NONE",
+          "conditions": []
+        }
+      },
+      "after": {
+        "counts": {
+          "bugs": 0,
+          "vulnerabilities": 0,
+          "code_smells": 0,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "OK",
+          "conditions": [
+            {
+              "status": "OK",
+              "metricKey": "new_reliability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_maintainability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_duplicated_lines_density",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "3",
+              "actualValue": "0.0"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_hotspots_reviewed",
+              "comparator": "LT",
+              "periodIndex": 1,
+              "errorThreshold": "100",
+              "actualValue": "100.0"
+            }
+          ]
+        },
+        "scanOk": true
+      },
+      "compareUrl": "https://github.com/rimurut12x-droid/stopgap/compare/main...graveyard-shift/2026-12-23",
+      "pr": {
+        "number": 1,
+        "url": "https://github.com/rimurut12x-droid/stopgap/pull/1"
+      },
+      "keptList": [
+        {
+          "issue": "AaKcnbZZ9TbrS5qri9uX",
+          "rule": "jssecurity:S5696",
+          "file": "public/app.js",
+          "sha": "b6f9a77"
+        },
+        {
+          "issue": "AaKcnbZZ9TbrS5qri9uR",
+          "rule": "javascript:S9383",
+          "file": "public/app.js",
+          "sha": "e8c824c"
+        },
+        {
+          "issue": "AaKcnbZZ9TbrS5qri9uS",
+          "rule": "javascript:S9383",
+          "file": "public/app.js",
+          "sha": "365d77e"
+        },
+        {
+          "issue": "AaKcnbZZ9TbrS5qri9uT",
+          "rule": "javascript:S9383",
+          "file": "public/app.js",
+          "sha": "00db25d"
+        },
+        {
+          "issue": "AaKcnbZZ9TbrS5qri9uU",
+          "rule": "javascript:S9383",
+          "file": "public/app.js",
+          "sha": "0001133"
+        },
+        {
+          "issue": "AaKcnbZZ9TbrS5qri9uV",
+          "rule": "javascript:S9383",
+          "file": "public/app.js",
+          "sha": "553a6c5"
+        },
+        {
+          "issue": "AaKcnbZZ9TbrS5qri9uW",
+          "rule": "javascript:S9383",
+          "file": "public/app.js",
+          "sha": "f405143"
+        },
+        {
+          "issue": "AaKcnbYN9TbrS5qri9uP",
+          "rule": "javascript:S8786",
+          "file": "src/env.mjs",
+          "sha": "b7686ab"
+        }
+      ],
+      "revertedList": []
+    },
+    {
+      "repo": "yoink-gift-swap",
+      "planned": 9,
+      "openIssues": 9,
+      "attempted": 5,
+      "kept": 5,
+      "skipped": 4,
+      "reverted": {},
+      "gate": [
+        "test"
+      ],
+      "excluded": [],
+      "before": {
+        "counts": {
+          "bugs": 0,
+          "vulnerabilities": 9,
+          "code_smells": 0,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "NONE",
+          "conditions": []
+        }
+      },
+      "after": {
+        "counts": {
+          "bugs": 0,
+          "vulnerabilities": 0,
+          "code_smells": 0,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "OK",
+          "conditions": [
+            {
+              "status": "OK",
+              "metricKey": "new_reliability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_maintainability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_duplicated_lines_density",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "3",
+              "actualValue": "0.0"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_hotspots_reviewed",
+              "comparator": "LT",
+              "periodIndex": 1,
+              "errorThreshold": "100",
+              "actualValue": "100.0"
+            }
+          ]
+        },
+        "scanOk": true
+      },
+      "compareUrl": "https://github.com/rimurut12x-droid/yoink-gift-swap/compare/main...graveyard-shift/2026-12-23",
+      "pr": {
+        "number": 1,
+        "url": "https://github.com/rimurut12x-droid/yoink-gift-swap/pull/1"
+      },
+      "keptList": [
+        {
+          "issue": "AaKcozWfTYcgwpVuaiL1",
+          "rule": "javascript:S5443",
+          "file": "video/record.mjs",
+          "sha": "3ae3e78"
+        },
+        {
+          "issue": "AaKcozWdTYcgwpVuaiL0",
+          "rule": "jssecurity:S8707",
+          "file": "video/make-music.mjs",
+          "sha": "867aad5"
+        },
+        {
+          "issue": "AaKcozWfTYcgwpVuaiL2",
+          "rule": "jssecurity:S8707",
+          "file": "video/record.mjs",
+          "sha": "d4e25b0"
+        },
+        {
+          "issue": "AaKcozVMTYcgwpVuaiLy",
+          "rule": "javascript:S4036",
+          "file": "video/make-voice.mjs",
+          "sha": "2fd6a58"
+        },
+        {
+          "issue": "AaKcozVMTYcgwpVuaiLz",
+          "rule": "javascript:S4036",
+          "file": "video/make-voice.mjs",
+          "sha": "ce080ad"
+        }
+      ],
+      "revertedList": []
+    },
+    {
+      "repo": "headcount",
+      "planned": 9,
+      "openIssues": 9,
+      "attempted": 5,
+      "kept": 5,
+      "skipped": 4,
+      "reverted": {},
+      "gate": [
+        "test"
+      ],
+      "excluded": [],
+      "before": {
+        "counts": {
+          "bugs": 7,
+          "vulnerabilities": 1,
+          "code_smells": 1,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "NONE",
+          "conditions": []
+        }
+      },
+      "after": {
+        "counts": {
+          "bugs": 0,
+          "vulnerabilities": 0,
+          "code_smells": 0,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "OK",
+          "conditions": [
+            {
+              "status": "OK",
+              "metricKey": "new_reliability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_maintainability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_duplicated_lines_density",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "3",
+              "actualValue": "0.0"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_hotspots_reviewed",
+              "comparator": "LT",
+              "periodIndex": 1,
+              "errorThreshold": "100",
+              "actualValue": "100.0"
+            }
+          ]
+        },
+        "scanOk": true
+      },
+      "compareUrl": "https://github.com/rimurut12x-droid/headcount/compare/main...graveyard-shift/2026-12-23",
+      "pr": {
+        "number": 1,
+        "url": "https://github.com/rimurut12x-droid/headcount/pull/1"
+      },
+      "keptList": [
+        {
+          "issue": "AaKcm_CgB9xKOrGNpmYH",
+          "rule": "jssecurity:S5696",
+          "file": "public/app.js",
+          "sha": "0202696"
+        },
+        {
+          "issue": "AaKcm_CgB9xKOrGNpmYD",
+          "rule": "javascript:S9383",
+          "file": "public/app.js",
+          "sha": "33bf5d2"
+        },
+        {
+          "issue": "AaKcm_CgB9xKOrGNpmYE",
+          "rule": "javascript:S9383",
+          "file": "public/app.js",
+          "sha": "c36edae"
+        },
+        {
+          "issue": "AaKcm_CkB9xKOrGNpmYK",
+          "rule": "Web:InputWithoutLabelCheck",
+          "file": "public/index.html",
+          "sha": "ccd8a59"
+        },
+        {
+          "issue": "AaKcm_BDB9xKOrGNpmYC",
+          "rule": "javascript:S8786",
+          "file": "src/env.mjs",
+          "sha": "c08e536"
+        }
+      ],
+      "revertedList": []
+    },
+    {
+      "repo": "tickmark",
+      "planned": 7,
+      "openIssues": 7,
+      "attempted": 4,
+      "kept": 3,
+      "skipped": 3,
+      "reverted": {
+        "verifier_rejected": 1
+      },
+      "gate": [
+        "test"
+      ],
+      "excluded": [
+        "lint"
+      ],
+      "before": {
+        "counts": {
+          "bugs": 2,
+          "vulnerabilities": 1,
+          "code_smells": 4,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "NONE",
+          "conditions": []
+        }
+      },
+      "after": {
+        "counts": {
+          "bugs": 0,
+          "vulnerabilities": 0,
+          "code_smells": 0,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "OK",
+          "conditions": [
+            {
+              "status": "OK",
+              "metricKey": "new_reliability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_maintainability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_duplicated_lines_density",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "3",
+              "actualValue": "0.0"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_hotspots_reviewed",
+              "comparator": "LT",
+              "periodIndex": 1,
+              "errorThreshold": "100",
+              "actualValue": "100.0"
+            }
+          ]
+        },
+        "scanOk": true
+      },
+      "compareUrl": "https://github.com/rimurut12x-droid/tickmark/compare/main...graveyard-shift/2026-12-23",
+      "pr": {
+        "number": 1,
+        "url": "https://github.com/rimurut12x-droid/tickmark/pull/1"
+      },
+      "keptList": [
+        {
+          "issue": "AaKco1OiTYcgwpVuai2Y",
+          "rule": "javascript:S9383",
+          "file": "src/frontend/panel.jsx",
+          "sha": "1c9d3c6"
+        },
+        {
+          "issue": "AaKco1OgTYcgwpVuai2W",
+          "rule": "javascript:S7773",
+          "file": "src/core/attributes.js",
+          "sha": "85894b5"
+        },
+        {
+          "issue": "AaKco1OgTYcgwpVuai2X",
+          "rule": "javascript:S7773",
+          "file": "src/core/attributes.js",
+          "sha": "69a33e2"
+        }
+      ],
+      "revertedList": [
+        {
+          "issue": "AaKco1M9TYcgwpVuai2U",
+          "rule": "javascript:S7767",
+          "file": "src/core/sampling.js",
+          "reason": "verifier_rejected",
+          "detail": "The diff removes `a |= 0;` and changes `a = (a + 0x6d2b79f5) | 0` to `a += 0x6d2b79f5;`, which modifies the algorithm's behavior (the truncation to 32-bit integer is necessary for the PRNG to work correctly across all engines). This is not merely using `Math.trunc` as the rule suggests; it deletes t"
+        }
+      ]
+    },
+    {
+      "repo": "oikos",
+      "planned": 3,
+      "openIssues": 3,
+      "attempted": 2,
+      "kept": 2,
+      "skipped": 1,
+      "reverted": {},
+      "gate": [
+        "test",
+        "typecheck",
+        "build"
+      ],
+      "excluded": [
+        "lint"
+      ],
+      "before": {
+        "counts": {
+          "bugs": 1,
+          "vulnerabilities": 0,
+          "code_smells": 2,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "NONE",
+          "conditions": []
+        }
+      },
+      "after": {
+        "counts": {
+          "bugs": 0,
+          "vulnerabilities": 0,
+          "code_smells": 0,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "OK",
+          "conditions": [
+            {
+              "status": "OK",
+              "metricKey": "new_reliability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_maintainability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_duplicated_lines_density",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "3",
+              "actualValue": "0.0"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_hotspots_reviewed",
+              "comparator": "LT",
+              "periodIndex": 1,
+              "errorThreshold": "100",
+              "actualValue": "100.0"
+            }
+          ]
+        },
+        "scanOk": true
+      },
+      "compareUrl": "https://github.com/rimurut12x-droid/oikos/compare/main...graveyard-shift/2026-12-23",
+      "pr": {
+        "number": 2,
+        "url": "https://github.com/rimurut12x-droid/oikos/pull/2"
+      },
+      "keptList": [
+        {
+          "issue": "AaKcndpOdff_oJVnMdIa",
+          "rule": "typescript:S2871",
+          "file": "src/lib/client-context.ts",
+          "sha": "70d854a"
+        },
+        {
+          "issue": "AaKcndoCdff_oJVnMdIZ",
+          "rule": "typescript:S8786",
+          "file": "src/lib/verify.ts",
+          "sha": "9fc24c7"
+        }
+      ],
+      "revertedList": []
+    },
+    {
+      "repo": "theseus",
+      "planned": 11,
+      "openIssues": 11,
+      "attempted": 5,
+      "kept": 1,
+      "skipped": 6,
+      "reverted": {
+        "verifier_rejected": 3,
+        "checks": 1
+      },
+      "gate": [
+        "test",
+        "build"
+      ],
+      "excluded": [],
+      "before": {
+        "counts": {
+          "bugs": 1,
+          "vulnerabilities": 2,
+          "code_smells": 8,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "NONE",
+          "conditions": []
+        }
+      },
+      "after": {
+        "counts": {
+          "bugs": 0,
+          "vulnerabilities": 0,
+          "code_smells": 0,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "OK",
+          "conditions": [
+            {
+              "status": "OK",
+              "metricKey": "new_reliability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_maintainability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_duplicated_lines_density",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "3",
+              "actualValue": "0.0"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_hotspots_reviewed",
+              "comparator": "LT",
+              "periodIndex": 1,
+              "errorThreshold": "100",
+              "actualValue": "100.0"
+            }
+          ]
+        },
+        "scanOk": true
+      },
+      "compareUrl": "https://github.com/rimurut12x-droid/theseus/compare/main...graveyard-shift/2026-12-23",
+      "pr": {
+        "number": 1,
+        "url": "https://github.com/rimurut12x-droid/theseus/pull/1"
+      },
+      "keptList": [
+        {
+          "issue": "AaKcpOuRf2dBKbidFEyq",
+          "rule": "typescript:S9011",
+          "file": "src/components/LiveForm.tsx",
+          "sha": "fae334d"
+        }
+      ],
+      "revertedList": [
+        {
+          "issue": "AaKcpOvhf2dBKbidFEyr",
+          "rule": "typescript:S8786",
+          "file": "core/changelog.ts",
+          "reason": "verifier_rejected",
+          "detail": "The change merely makes quantifiers lazy (adding '?') but does not eliminate the super-linear backtracking issue. Lazy quantifiers still allow extensive backtracking in many cases (e.g., unmatched brackets). The SonarQube rule S8786 requires simplification to reduce runtime, but this diff does not s"
+        },
+        {
+          "issue": "AaKcpOvhf2dBKbidFEys",
+          "rule": "typescript:S8786",
+          "file": "core/changelog.ts",
+          "reason": "verifier_rejected",
+          "detail": "The change replaces a literal space in the regex /^(#{1,6})\\s+(.*)$/ with a character class [\\t ]+, but the issue is about super-linear performance due to backtracking. The original \\s+ already matches any whitespace and is not a problematic pattern for backtracking. This change does not address the"
+        },
+        {
+          "issue": "AaKcpOvlf2dBKbidFEyv",
+          "rule": "typescript:S8786",
+          "file": "core/failures.ts",
+          "reason": "checks",
+          "detail": "test:     \u001b[90m 13|\u001b[39m   it(\"returns [] for clean output\", () => expect(failingTests(\"all goo… |  | \u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯\u001b[22m\u001b[39m |  | "
+        },
+        {
+          "issue": "AaKcpOvlf2dBKbidFEyw",
+          "rule": "typescript:S8786",
+          "file": "core/failures.ts",
+          "reason": "verifier_rejected",
+          "detail": "The new regex adds a negative lookahead (?:(?!\\s+\\d+m?s).)*? that alters behavior: it now captures only text that does not contain the trailing time pattern, whereas the original captured up to the time pattern greedily. This changes the captured group content for lines where the test name itself co"
+        }
+      ]
+    },
+    {
+      "repo": "token-inbox",
+      "planned": 13,
+      "openIssues": 13,
+      "attempted": 10,
+      "kept": 10,
+      "skipped": 3,
+      "reverted": {},
+      "gate": [
+        "test"
+      ],
+      "excluded": [],
+      "before": {
+        "counts": {
+          "bugs": 5,
+          "vulnerabilities": 7,
+          "code_smells": 1,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "NONE",
+          "conditions": []
+        }
+      },
+      "after": {
+        "counts": {
+          "bugs": 0,
+          "vulnerabilities": 0,
+          "code_smells": 0,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "OK",
+          "conditions": [
+            {
+              "status": "OK",
+              "metricKey": "new_reliability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_maintainability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_duplicated_lines_density",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "3",
+              "actualValue": "0.0"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_hotspots_reviewed",
+              "comparator": "LT",
+              "periodIndex": 1,
+              "errorThreshold": "100",
+              "actualValue": "100.0"
+            }
+          ]
+        },
+        "scanOk": true
+      },
+      "compareUrl": "https://github.com/rimurut12x-droid/token-inbox/compare/main...graveyard-shift/2026-12-23",
+      "pr": {
+        "number": 1,
+        "url": "https://github.com/rimurut12x-droid/token-inbox/pull/1"
+      },
+      "keptList": [
+        {
+          "issue": "AaKcpPCPGYiqt3Rg6h6n",
+          "rule": "jssecurity:S5696",
+          "file": "public/app.js",
+          "sha": "552d74b"
+        },
+        {
+          "issue": "AaKcpPCKGYiqt3Rg6h6e",
+          "rule": "javascript:S6418",
+          "file": "src/solana.mjs",
+          "sha": "bce2176"
+        },
+        {
+          "issue": "AaKcpPCPGYiqt3Rg6h6h",
+          "rule": "javascript:S9383",
+          "file": "public/app.js",
+          "sha": "9376e64"
+        },
+        {
+          "issue": "AaKcpPCPGYiqt3Rg6h6k",
+          "rule": "jssecurity:S7044",
+          "file": "public/app.js",
+          "sha": "a3a60d6"
+        },
+        {
+          "issue": "AaKcpPCPGYiqt3Rg6h6i",
+          "rule": "javascript:S9383",
+          "file": "public/app.js",
+          "sha": "78adb2c"
+        },
+        {
+          "issue": "AaKcpPCPGYiqt3Rg6h6j",
+          "rule": "javascript:S9383",
+          "file": "public/app.js",
+          "sha": "87dd333"
+        },
+        {
+          "issue": "AaKcpPCSGYiqt3Rg6h6o",
+          "rule": "css:S4649",
+          "file": "public/style.css",
+          "sha": "ef3bd82"
+        },
+        {
+          "issue": "AaKcpPCNGYiqt3Rg6h6f",
+          "rule": "jssecurity:S7044",
+          "file": "scripts/devnet-e2e.mjs",
+          "sha": "8180b9e"
+        },
+        {
+          "issue": "AaKcpPCUGYiqt3Rg6h6p",
+          "rule": "javascript:S9383",
+          "file": "server.mjs",
+          "sha": "d5ec9f2"
+        },
+        {
+          "issue": "AaKcpPA4GYiqt3Rg6h6d",
+          "rule": "javascript:S8786",
+          "file": "src/env.mjs",
+          "sha": "6351ca4"
+        }
+      ],
+      "revertedList": []
+    },
+    {
+      "repo": "because",
+      "planned": 13,
+      "openIssues": 13,
+      "attempted": 10,
+      "kept": 9,
+      "skipped": 3,
+      "reverted": {
+        "verifier_rejected": 1
+      },
+      "gate": [
+        "test"
+      ],
+      "excluded": [],
+      "before": {
+        "counts": {
+          "bugs": 11,
+          "vulnerabilities": 1,
+          "code_smells": 1,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "NONE",
+          "conditions": []
+        }
+      },
+      "after": {
+        "counts": {
+          "bugs": 0,
+          "vulnerabilities": 0,
+          "code_smells": 0,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "OK",
+          "conditions": [
+            {
+              "status": "OK",
+              "metricKey": "new_reliability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_maintainability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_duplicated_lines_density",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "3",
+              "actualValue": "0.0"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_hotspots_reviewed",
+              "comparator": "LT",
+              "periodIndex": 1,
+              "errorThreshold": "100",
+              "actualValue": "100.0"
+            }
+          ]
+        },
+        "scanOk": true
+      },
+      "compareUrl": "https://github.com/rimurut12x-droid/because/compare/main...graveyard-shift/2026-12-23",
+      "pr": {
+        "number": 1,
+        "url": "https://github.com/rimurut12x-droid/because/pull/1"
+      },
+      "keptList": [
+        {
+          "issue": "AaKcpPGbvEvmiqrbB1TE",
+          "rule": "javascript:S9383",
+          "file": "public/app.js",
+          "sha": "9ce5b4e"
+        },
+        {
+          "issue": "AaKcpPGbvEvmiqrbB1TJ",
+          "rule": "javascript:S9383",
+          "file": "public/app.js",
+          "sha": "80b2274"
+        },
+        {
+          "issue": "AaKcpPGbvEvmiqrbB1TK",
+          "rule": "javascript:S9383",
+          "file": "public/app.js",
+          "sha": "629acca"
+        },
+        {
+          "issue": "AaKcpPGbvEvmiqrbB1TL",
+          "rule": "javascript:S9383",
+          "file": "public/app.js",
+          "sha": "21414e6"
+        },
+        {
+          "issue": "AaKcpPGdvEvmiqrbB1TN",
+          "rule": "Web:InputWithoutLabelCheck",
+          "file": "public/index.html",
+          "sha": "f7c365c"
+        },
+        {
+          "issue": "AaKcpPGgvEvmiqrbB1TO",
+          "rule": "javascript:S9383",
+          "file": "server.mjs",
+          "sha": "0832946"
+        },
+        {
+          "issue": "AaKcpPFJvEvmiqrbB1TC",
+          "rule": "javascript:S8786",
+          "file": "src/env.mjs",
+          "sha": "654bbb3"
+        },
+        {
+          "issue": "AaKcpPGZvEvmiqrbB1TD",
+          "rule": "javascript:S9383",
+          "file": "src/watch.mjs",
+          "sha": "bf1edf9"
+        },
+        {
+          "issue": "AaKcpPGbvEvmiqrbB1TM",
+          "rule": "jssecurity:S8476",
+          "file": "public/app.js",
+          "sha": "1312231"
+        }
+      ],
+      "revertedList": [
+        {
+          "issue": "AaKcpPGbvEvmiqrbB1TF",
+          "rule": "javascript:S9383",
+          "file": "public/app.js",
+          "reason": "verifier_rejected",
+          "detail": "The diff adds async/await to the onclick handler, which changes the execution order: window.scrollTo now waits for openNote to complete, whereas originally it executed immediately. This is a behavior change beyond merely handling the promise. The rule can be satisfied without altering the sequence ("
+        }
+      ]
+    },
+    {
+      "repo": "offangle",
+      "planned": 9,
+      "openIssues": 9,
+      "attempted": 4,
+      "kept": 4,
+      "skipped": 5,
+      "reverted": {},
+      "gate": [
+        "test"
+      ],
+      "excluded": [],
+      "before": {
+        "counts": {
+          "bugs": 6,
+          "vulnerabilities": 3,
+          "code_smells": 0,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "NONE",
+          "conditions": []
+        }
+      },
+      "after": {
+        "counts": {
+          "bugs": 0,
+          "vulnerabilities": 0,
+          "code_smells": 0,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "OK",
+          "conditions": [
+            {
+              "status": "OK",
+              "metricKey": "new_reliability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_maintainability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_duplicated_lines_density",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "3",
+              "actualValue": "0.0"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_hotspots_reviewed",
+              "comparator": "LT",
+              "periodIndex": 1,
+              "errorThreshold": "100",
+              "actualValue": "100.0"
+            }
+          ]
+        },
+        "scanOk": true
+      },
+      "compareUrl": "https://github.com/rimurut12x-droid/offangle/compare/main...graveyard-shift/2026-12-23",
+      "pr": {
+        "number": 1,
+        "url": "https://github.com/rimurut12x-droid/offangle/pull/1"
+      },
+      "keptList": [
+        {
+          "issue": "AaKcpOCcXO7ib6vr7mQ-",
+          "rule": "javascript:S2259",
+          "file": "src/main.js",
+          "sha": "d7e4fa5"
+        },
+        {
+          "issue": "AaKcpOCcXO7ib6vr7mQ_",
+          "rule": "javascript:S2259",
+          "file": "src/main.js",
+          "sha": "0c2a9a6"
+        },
+        {
+          "issue": "AaKcpOCcXO7ib6vr7mRC",
+          "rule": "javascript:S2259",
+          "file": "src/main.js",
+          "sha": "b017124"
+        },
+        {
+          "issue": "AaKcpOBJXO7ib6vr7mQ8",
+          "rule": "javascript:S4036",
+          "file": "video/make-voice.mjs",
+          "sha": "c963a4b"
+        }
+      ],
+      "revertedList": []
+    },
+    {
+      "repo": "workings",
+      "planned": 16,
+      "openIssues": 16,
+      "attempted": 12,
+      "kept": 9,
+      "skipped": 4,
+      "reverted": {
+        "verifier_rejected": 3
+      },
+      "gate": [
+        "test",
+        "typecheck"
+      ],
+      "excluded": [],
+      "before": {
+        "counts": {
+          "bugs": 3,
+          "vulnerabilities": 0,
+          "code_smells": 13,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "NONE",
+          "conditions": []
+        }
+      },
+      "after": {
+        "counts": {
+          "bugs": 0,
+          "vulnerabilities": 0,
+          "code_smells": 0,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "OK",
+          "conditions": [
+            {
+              "status": "OK",
+              "metricKey": "new_reliability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_maintainability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_duplicated_lines_density",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "3",
+              "actualValue": "0.0"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_hotspots_reviewed",
+              "comparator": "LT",
+              "periodIndex": 1,
+              "errorThreshold": "100",
+              "actualValue": "100.0"
+            }
+          ]
+        },
+        "scanOk": true
+      },
+      "compareUrl": "https://github.com/rimurut12x-droid/workings/compare/main...graveyard-shift/2026-12-23",
+      "pr": {
+        "number": 1,
+        "url": "https://github.com/rimurut12x-droid/workings/pull/1"
+      },
+      "keptList": [
+        {
+          "issue": "AaKcpP16f2dBKbidFEzr",
+          "rule": "typescript:S2871",
+          "file": "src/probes/ibge.ts",
+          "sha": "68ae23a"
+        },
+        {
+          "issue": "AaKcpP16f2dBKbidFEzs",
+          "rule": "typescript:S2871",
+          "file": "src/probes/ibge.ts",
+          "sha": "4d8c201"
+        },
+        {
+          "issue": "AaKcpP1_f2dBKbidFEzw",
+          "rule": "typescript:S8786",
+          "file": "src/cli.ts",
+          "sha": "ce1bf7c"
+        },
+        {
+          "issue": "AaKcpP14f2dBKbidFEzp",
+          "rule": "typescript:S8786",
+          "file": "src/probes/common.ts",
+          "sha": "fd28e48"
+        },
+        {
+          "issue": "AaKcpP15f2dBKbidFEzq",
+          "rule": "typescript:S6959",
+          "file": "src/probes/nwsTemp.ts",
+          "sha": "9551fed"
+        },
+        {
+          "issue": "AaKcpP12f2dBKbidFEzl",
+          "rule": "typescript:S8786",
+          "file": "src/probes/releases.ts",
+          "sha": "ab9ffdd"
+        },
+        {
+          "issue": "AaKcpP0of2dBKbidFEzi",
+          "rule": "typescript:S8786",
+          "file": "src/probes/swpc.ts",
+          "sha": "6516500"
+        },
+        {
+          "issue": "AaKcpP12f2dBKbidFEzm",
+          "rule": "typescript:S7773",
+          "file": "src/probes/releases.ts",
+          "sha": "f70a95f"
+        },
+        {
+          "issue": "AaKcpP17f2dBKbidFEzt",
+          "rule": "typescript:S7773",
+          "file": "src/probes/wiki.ts",
+          "sha": "f367e5c"
+        }
+      ],
+      "revertedList": [
+        {
+          "issue": "AaKcpP12f2dBKbidFEzo",
+          "rule": "typescript:S8786",
+          "file": "src/probes/releases.ts",
+          "reason": "verifier_rejected",
+          "detail": "The change restricts the digit count in the version number from unlimited (\\d+) to 1-3 digits, altering the set of matched strings. This is a behavior change, which is not allowed per the requirement that the diff does nothing else besides resolving the issue."
+        },
+        {
+          "issue": "AaKcpP0of2dBKbidFEzj",
+          "rule": "typescript:S8786",
+          "file": "src/probes/swpc.ts",
+          "reason": "verifier_rejected",
+          "detail": "The new regex changes the matching behavior: it no longer matches lines where numbers follow a parenthetical note (e.g., '1.2 3.4 5.6 (note) 7.8'). The original regex allowed parentheses interspersed with numbers; the new regex restricts parentheses to appear only after all numbers, which may exclud"
+        },
+        {
+          "issue": "AaKcpP17f2dBKbidFEzu",
+          "rule": "typescript:S7773",
+          "file": "src/probes/wiki.ts",
+          "reason": "verifier_rejected",
+          "detail": "The diff replaces `Number.NaN` with `NaN`, which is the opposite of what the SonarQube issue (rule typescript:S7773) requests. The rule prefers `Number.NaN` over `NaN`, so the correct fix should change `NaN` to `Number.NaN`, not the other way around."
+        }
+      ]
+    },
+    {
+      "repo": "elfworks",
+      "planned": 11,
+      "openIssues": 10,
+      "attempted": 5,
+      "kept": 5,
+      "skipped": 6,
+      "reverted": {},
+      "gate": [
+        "test"
+      ],
+      "excluded": [],
+      "before": {
+        "counts": {
+          "bugs": 3,
+          "vulnerabilities": 6,
+          "code_smells": 1,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "NONE",
+          "conditions": []
+        }
+      },
+      "after": {
+        "counts": {
+          "bugs": 0,
+          "vulnerabilities": 0,
+          "code_smells": 1,
+          "security_hotspots": 0
+        },
+        "gate": {
+          "status": "ERROR",
+          "conditions": [
+            {
+              "status": "OK",
+              "metricKey": "new_reliability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "1"
+            },
+            {
+              "status": "ERROR",
+              "metricKey": "new_maintainability_rating",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "1",
+              "actualValue": "2"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_duplicated_lines_density",
+              "comparator": "GT",
+              "periodIndex": 1,
+              "errorThreshold": "3",
+              "actualValue": "0.0"
+            },
+            {
+              "status": "OK",
+              "metricKey": "new_security_hotspots_reviewed",
+              "comparator": "LT",
+              "periodIndex": 1,
+              "errorThreshold": "100",
+              "actualValue": "100.0"
+            }
+          ]
+        },
+        "scanOk": true
+      },
+      "compareUrl": "https://github.com/rimurut12x-droid/elfworks/compare/main...graveyard-shift/2026-12-23",
+      "pr": {
+        "number": 1,
+        "url": "https://github.com/rimurut12x-droid/elfworks/pull/1"
+      },
+      "keptList": [
+        {
+          "issue": "AaKcpNdzWWO62sh16DCE",
+          "rule": "javascript:S8786",
+          "file": "netlify/server/gifts.mjs",
+          "sha": "e5439f0"
+        },
+        {
+          "issue": "AaKcpNd1WWO62sh16DCG",
+          "rule": "javascript:S9383",
+          "file": "netlify/server/index.mjs",
+          "sha": "32062eb"
+        },
+        {
+          "issue": "AaKcpNd4WWO62sh16DCI",
+          "rule": "Web:InputWithoutLabelCheck",
+          "file": "public/workshop.html",
+          "sha": "b3eb59f"
+        },
+        {
+          "issue": "AaKcpNdwWWO62sh16DCC",
+          "rule": "jssecurity:S8707",
+          "file": "video/make-music.mjs",
+          "sha": "f033a51"
+        },
+        {
+          "issue": "AaKh27GG-v72q-deiRm1",
+          "rule": "javascript:S8786",
+          "file": "netlify/server/gifts.mjs",
+          "sha": "fde3062"
+        }
+      ],
+      "revertedList": []
+    }
+  ],
+  "totals": {
+    "repos": 14,
+    "planned": 153,
+    "attempted": 90,
+    "kept": 81,
+    "reverted": 9,
+    "skipped": 63
+  },
+  "firstAt": "2026-12-23T05:21:03.900Z",
+  "lastAt": "2026-12-23T13:20:55.898Z",
+  "wallClock": "8 h 0 min",
+  "timeline": [
+    {
+      "at": "2026-12-23T05:22:46.249Z",
+      "what": "shift started"
+    },
+    {
+      "at": "2026-12-23T05:41:15.933Z",
+      "what": "oikos: pull request #2 opened for SonarQube to analyse"
+    },
+    {
+      "at": "2026-12-23T05:41:47.695Z",
+      "what": "oikos finished: 2 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T06:05:40.158Z",
+      "what": "tickmark: pull request #1 opened for SonarQube to analyse"
+    },
+    {
+      "at": "2026-12-23T06:06:15.571Z",
+      "what": "tickmark finished: 3 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T06:13:57.000Z",
+      "what": "pull-the-plug: shift process killed with kill -9"
+    },
+    {
+      "at": "2026-12-23T06:13:57.000Z",
+      "what": "shift process died (exit 137), restarting in 5 s"
+    },
+    {
+      "at": "2026-12-23T06:14:04.286Z",
+      "what": "process restarted, resumed with AaKcpNciWWO62sh16DB_ (105 issues already done, not redone)"
+    },
+    {
+      "at": "2026-12-23T06:16:53.837Z",
+      "what": "yoink-gift-swap: pull request #1 opened for SonarQube to analyse"
+    },
+    {
+      "at": "2026-12-23T06:17:27.736Z",
+      "what": "yoink-gift-swap finished: 5 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T06:18:52.230Z",
+      "what": "headcount: pull request #1 opened for SonarQube to analyse"
+    },
+    {
+      "at": "2026-12-23T06:19:24.989Z",
+      "what": "headcount finished: 3 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T06:22:05.470Z",
+      "what": "offangle: pull request #1 opened for SonarQube to analyse"
+    },
+    {
+      "at": "2026-12-23T06:22:38.524Z",
+      "what": "offangle finished: 4 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T06:24:32.349Z",
+      "what": "strikeline: pull request #1 opened for SonarQube to analyse"
+    },
+    {
+      "at": "2026-12-23T06:25:05.637Z",
+      "what": "strikeline finished: 6 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T06:25:48.125Z",
+      "what": "stopgap: pull request #1 opened for SonarQube to analyse"
+    },
+    {
+      "at": "2026-12-23T06:26:51.416Z",
+      "what": "stopgap finished: 7 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T06:33:50.075Z",
+      "what": "theseus: pull request #1 opened for SonarQube to analyse"
+    },
+    {
+      "at": "2026-12-23T06:34:22.960Z",
+      "what": "theseus finished: 1 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T06:43:09.267Z",
+      "what": "elfworks: pull request #1 opened for SonarQube to analyse"
+    },
+    {
+      "at": "2026-12-23T06:43:41.486Z",
+      "what": "elfworks finished: 3 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T06:44:17.453Z",
+      "what": "kintsugi: pull request #1 opened for SonarQube to analyse"
+    },
+    {
+      "at": "2026-12-23T06:45:20.242Z",
+      "what": "kintsugi finished: 4 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T06:45:29.756Z",
+      "what": "token-inbox: pull request #1 opened for SonarQube to analyse"
+    },
+    {
+      "at": "2026-12-23T06:46:03.570Z",
+      "what": "token-inbox finished: 9 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T06:46:53.271Z",
+      "what": "because: pull request #1 opened for SonarQube to analyse"
+    },
+    {
+      "at": "2026-12-23T06:47:57.132Z",
+      "what": "because finished: 9 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T06:52:42.088Z",
+      "what": "workings: pull request #1 opened for SonarQube to analyse"
+    },
+    {
+      "at": "2026-12-23T06:53:13.807Z",
+      "what": "workings finished: 7 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T06:53:30.546Z",
+      "what": "tapesight: pull request #1 opened for SonarQube to analyse"
+    },
+    {
+      "at": "2026-12-23T06:54:02.304Z",
+      "what": "tapesight finished: 10 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T07:24:09.522Z",
+      "what": "patrol round 1: SonarQube rescanned, 1 new issue queued, 15 reverted issues retried"
+    },
+    {
+      "at": "2026-12-23T07:26:23.160Z",
+      "what": "stopgap finished: 8 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T07:32:16.328Z",
+      "what": "tickmark finished: 3 kept, branch pushed, SonarQube analysis failed"
+    },
+    {
+      "at": "2026-12-23T07:38:35.569Z",
+      "what": "headcount finished: 5 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T07:42:13.963Z",
+      "what": "theseus finished: 1 kept, branch pushed, SonarQube analysis failed"
+    },
+    {
+      "at": "2026-12-23T07:43:43.144Z",
+      "what": "token-inbox finished: 10 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T07:44:50.177Z",
+      "what": "elfworks finished: 4 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T07:48:03.882Z",
+      "what": "strikeline finished: 6 kept, branch pushed, SonarQube analysis failed"
+    },
+    {
+      "at": "2026-12-23T07:52:51.527Z",
+      "what": "tapesight finished: 10 kept, branch pushed, SonarQube analysis failed"
+    },
+    {
+      "at": "2026-12-23T07:54:17.518Z",
+      "what": "workings finished: 9 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T08:24:27.374Z",
+      "what": "patrol round 2: SonarQube rescanned, 1 new issue queued, 0 reverted issues retried"
+    },
+    {
+      "at": "2026-12-23T08:26:35.116Z",
+      "what": "elfworks finished: 5 kept, branch pushed and analysed by SonarQube Cloud"
+    },
+    {
+      "at": "2026-12-23T13:20:55.898Z",
+      "what": "shift ended"
+    }
+  ],
+  "costUsd": 0.42517000000000016,
+  "tirionRuns": 105,
+  "patrol": {
+    "rounds": 11,
+    "found": 2,
+    "retries": 15,
+    "refereeOpen": 0
+  }
+}
