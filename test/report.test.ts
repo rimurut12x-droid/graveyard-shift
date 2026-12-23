@@ -120,7 +120,7 @@ describe("report", () => {
   describe("needsYou and crewNotes", () => {
     type Repo = Summary["repos"][number];
     const repo = (name: string, over: Partial<Repo> = {}): Repo => ({
-      repo: name, planned: 0, openIssues: 0, attempted: 0, kept: 0, skipped: 0, reverted: {}, gate: [], excluded: [], compareUrl: "", keptList: [], revertedList: [], ...over
+      repo: name, planned: 0, openIssues: 0, attempted: 0, kept: 0, skipped: 0, reverted: {}, gate: [], excluded: [], before: { counts: counts(0), gate: { status: "OK", conditions: [] } }, compareUrl: "", keptList: [], revertedList: [], ...over
     });
     const withPr = (name: string, number: number, status?: string): Repo =>
       repo(name, { pr: { number, url: "u" }, ...(status ? { after: { counts: counts(0), gate: { status, conditions: [] }, scanOk: true } } : {}) });
