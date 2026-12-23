@@ -12,7 +12,7 @@ hundreds of code smells, bugs and security hotspots across them. Graveyard Shift
 that works through those SonarQube issues overnight, one at a time, using Tirion as the hands and
 SonarQube as the referee, and leaves a branch per repo plus a Morning Report with hard numbers.
 
-Why this shape (from what won past events we entered, see `/Users/rico/BOT TRADE/WINNING-IDEAS.md`):
+Why this shape:
 - A real problem of the builder's own, left running for real (SetAside pattern): it runs on our own repos.
 - Hard numbers from a real run (Elsewhere pattern): issues fixed, tests still green, gate before/after.
 - The sponsors' features are the core (Airlock pattern): Omega is the orchestrator and the crash
@@ -68,8 +68,7 @@ Why this shape (from what won past events we entered, see `/Users/rico/BOT TRADE
 ## Constraints
 
 - Node 22+ / TypeScript. Omega packages from npm: `@future-agi/omega-core` 1.9.0 (docs sometimes say
-  `@omega/core`; the npm name is `@future-agi/omega-core`). Local Omega source for reading is at
-  `/Users/rico/BOT TRADE/nightshift/omega-src` (not part of this repo).
+  `@omega/core`; the npm name is `@future-agi/omega-core`).
 - Model provider: OpenRouter for both Omega and Tirion, cheap model (default
   `openrouter:deepseek/deepseek-v4-flash`, configurable). The user puts `OPENROUTER_API_KEY` and
   `SONAR_TOKEN` in `.env.local` themself.

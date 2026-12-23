@@ -218,7 +218,7 @@ async function finishRepo(cfg: Config, deps: ShiftDeps, s: ReturnType<typeof ope
   });
 }
 
-const prTitle = (kept: number) => `Graveyard Shift: ${kept} SonarQube fix${kept === 1 ? "" : "es"} made overnight`;
+const prTitle = (kept: number) => `Graveyard Shift: ${kept} SonarQube fix${kept === 1 ? "" : "es"}`;
 const prBody = (r: RepoMeta, kept: number) =>
   [
     `Graveyard Shift fixed ${kept} SonarQube issue${kept === 1 ? "" : "s"} in this repo while nobody was watching.`,

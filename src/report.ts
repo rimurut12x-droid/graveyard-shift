@@ -159,8 +159,51 @@ export function summarize(events: LoggedEvent[], meta: ShiftMeta, supervisor: st
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 export function headline(s: Summary): string {
-  const first = `Overnight, Graveyard Shift fixed ${s.totals.kept} of ${s.totals.planned} SonarQube issues across ${plural(s.totals.repos, "repo")}.`;
+  const first = `While you were away, Graveyard Shift fixed ${s.totals.kept} of ${s.totals.planned} SonarQube issues across ${plural(s.totals.repos, "repo")}.`;
   return s.totals.kept > 0 ? `${first} Every kept change passed the repo's own checks.` : first;
+}
+
+export function needsYou(s: Summary): string[] {
+  const lines: string[] = [];
+  for (const r of s.repos) {
+    if (r.pr && r.after?.gate.status === "ERROR") {
+      lines.push(`Fix first: ${r.repo} PR #${r.pr.number} did not pass the SonarQube quality gate.`);
+    }
+  }
+  for (const r of s.repos) {
+    if (r.pr && r.after?.gate.status !== "OK" && r.after?.gate.status !== "ERROR") {
+      lines.push(`Wait: ${r.repo} PR #${r.pr.number} has no SonarQube result yet.`);
+    }
+  }
+  const okRepos = s.repos.filter((r) => r.pr && r.after?.gate.status === "OK");
+  if (okRepos.length > 0) {
+    const details = okRepos.map((r) => `${r.repo} #${r.pr!.number}`).join(", ");
+    lines.push(`Ready to review: ${okRepos.length} pull request${okRepos.length === 1 ? "" : "s"} passed the quality gate (${details}).`);
+  }
+  if (s.totals.skipped > 0) {
+    lines.push(`Left for a human: ${s.totals.skipped} issue${s.totals.skipped === 1 ? "" : "s"} the triager did not think were safe one-file fixes.`);
+  }
+  return lines;
+}
+
+export function crewNotes(s: Summary): string[] {
+  const lines: string[] = [];
+  if (s.totals.skipped > 0) {
+    lines.push(`Triager: I said no to ${plural(s.totals.skipped, "issue")}. Sorry, those are yours.`);
+  }
+  if (s.tirionRuns > 0) {
+    const cost = s.costUsd > 0 ? `, reported cost $${s.costUsd.toFixed(2)}` : "";
+    lines.push(`Tirion: ${plural(s.tirionRuns, "run")}${cost}. No coffee breaks.`);
+  }
+  const verifierRejected = s.repos.reduce((a, r) => a + (r.reverted["verifier_rejected"] ?? 0), 0);
+  if (verifierRejected > 0) {
+    lines.push(`Verifier: ${plural(verifierRejected, "edit")} passed every test and I still threw ${verifierRejected === 1 ? "it" : "them"} out. Green is not the same as right.`);
+  }
+  const plugCount = s.timeline.filter((t) => t.what.startsWith("pull-the-plug")).length;
+  if (plugCount > 0) {
+    lines.push(`The plug: pulled ${plural(plugCount, "time")}. We noticed. We carried on.`);
+  }
+  return lines;
 }
 const smells = (c?: { counts: { code_smells: number; bugs: number; vulnerabilities: number } }) =>
   c ? `${c.counts.bugs} / ${c.counts.vulnerabilities} / ${c.counts.code_smells}` : "n/a";
@@ -182,13 +225,24 @@ export function renderMarkdown(s: Summary): string {
       `- Patrol: ${plural(s.patrol.rounds, "SonarQube rescan")} after the queue drained, ${plural(s.patrol.found, "new issue")} found, ${s.patrol.retries} reverted issue${s.patrol.retries === 1 ? "" : "s"} retried with the failure reason`
     );
   if (s.patrol.refereeOpen > 0) out.push(`- Referee: SonarQube still reports ${plural(s.patrol.refereeOpen, "kept fix")} as open on the shift branch`);
-  out.push("");
+  const needs = needsYou(s);
+  if (needs.length > 0) {
+    out.push("", "## Needs you", "");
+    for (const line of needs) out.push(`- ${line}`);
+    out.push("");
+  }
+  const notes = crewNotes(s);
+  if (notes.length > 0) {
+    out.push("## Notes from the crew", "");
+    for (const line of notes) out.push(`- ${line}`);
+    out.push("");
+  }
   out.push("## Repos", "", "| Repo | Kept | Reverted | Skipped | Bugs / Vulns / Smells on main | New in the PR | Quality gate (main → PR) | Link |", "| --- | --- | --- | --- | --- | --- | --- | --- |");
   for (const r of s.repos) {
     out.push(`| ${r.repo} | ${r.kept} of ${r.planned} | ${reasons(r)} | ${r.skipped} | ${smells(r.before)} | ${smells(prAfter(r))} | ${gateLine(r)} | [${linkText(r)}](${linkUrl(r)}) |`);
   }
   out.push("", "Gate checks per repo: " + s.repos.map((r) => `${r.repo} (${r.gate.join(", ") || "none"}${r.excluded.length ? `; already failing on main, not used: ${r.excluded.join(", ")}` : ""})`).join("; "), "");
-  out.push("## Night timeline (UTC)", "");
+  out.push("## Timeline (UTC)", "");
   for (const t of s.timeline) out.push(`- ${utc(t.at)}: ${t.what}`);
   out.push("", "## Kept changes", "");
   for (const r of s.repos) for (const k of r.keptList) out.push(`- ${r.repo} \`${k.sha}\`: ${k.rule} in \`${k.file}\` (${k.issue})`);
@@ -211,6 +265,8 @@ export function renderHtml(s: Summary): string {
     .flatMap((r) => r.revertedList.map((k) => `<li><b>${esc(k.reason)}</b> ${esc(r.repo)}: ${esc(k.rule)} in <code>${esc(k.file)}</code>${k.detail ? ` <span class="detail">${esc(k.detail)}</span>` : ""}</li>`))
     .join("\n");
   const kept = s.repos.flatMap((r) => r.keptList.map((k) => `<li><code>${esc(k.sha)}</code> ${esc(r.repo)}: ${esc(k.rule)} in <code>${esc(k.file)}</code></li>`)).join("\n");
+  const needsList = needsYou(s);
+  const notesList = crewNotes(s);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Morning Report: Graveyard Shift ${esc(s.shiftId)}</title><link rel="stylesheet" href="style.css"></head>
@@ -220,11 +276,13 @@ export function renderHtml(s: Summary): string {
 <section class="stats">
 <div><b>${s.totals.kept}</b><span>kept</span></div><div><b>${s.totals.reverted}</b><span>reverted</span></div><div><b>${s.totals.skipped}</b><span>skipped</span></div><div><b>${esc(s.wallClock)}</b><span>unattended</span></div><div><b>${s.timeline.filter((t) => t.what.startsWith("process restarted")).length}</b><span>crash resumes</span></div>
 </section>
+${needsList.length > 0 ? `<h2>Needs you</h2><ul>${needsList.map((l) => `<li>${esc(l)}</li>`).join("\n")}</ul>` : ""}
+${notesList.length > 0 ? `<h2>Notes from the crew</h2><ul>${notesList.map((l) => `<li>${esc(l)}</li>`).join("\n")}</ul>` : ""}
 <h2>Repos</h2>
 <table><thead><tr><th>Repo</th><th>Kept</th><th>Reverted</th><th>Skipped</th><th>Bugs / Vulns / Smells on main</th><th>New in the PR</th><th>Quality gate (main → PR)</th><th></th></tr></thead><tbody>
 ${rows}
 </tbody></table>
-<h2>Night timeline (UTC)</h2><ol class="timeline">${timeline}</ol>
+<h2>Timeline (UTC)</h2><ol class="timeline">${timeline}</ol>
 <h2>Kept</h2><ul>${kept}</ul>
 <h2>Reverted, and why</h2><ul>${reverted}</ul>
 <p class="foot">Every number comes from the shift's run log and from SonarQube Cloud analyses of main and of each repo's shift pull request. Fixes by Tirion, orchestrated by Omega, refereed by SonarQube.</p>

@@ -2,11 +2,11 @@
 
 **You sleep. Your tech debt doesn't.**
 
-Graveyard Shift is an overnight crew that works through the SonarQube Cloud issues in your repositories while nobody is watching. An Omega crew picks each issue and judges each fix. Tirion makes every code change. SonarQube Cloud is the referee. In the morning you get a branch per repo and a Morning Report that says what was kept, what was thrown away and why.
+Graveyard Shift is an unattended crew that works through the SonarQube Cloud issues in your repositories while nobody is watching. An Omega crew picks each issue and judges each fix. Tirion makes every code change. SonarQube Cloud is the referee. When you come back you get one pull request per repo, each with its own SonarQube quality gate, and a Morning Report that says what was kept, what was thrown away and why.
 
-Built for the WeMakeDevs Night Shift hackathon.
+Built for the WeMakeDevs Night Shift hackathon. [SonarQube Cloud project](https://sonarcloud.io/project/overview?id=rimurut12x-droid_graveyard-shift)
 
-## How a night works
+## How a shift works
 
 ```
 targets.json ──► plan: clone each repo, run its checks on main, pull open issues from SonarQube Cloud
@@ -28,7 +28,7 @@ targets.json ──► plan: clone each repo, run its checks on main, pull open 
    └──────────────────────────────────────────────────────────────┘
                    │
                    ▼
-   repo drained ──► push graveyard-shift/<date> ──► SonarQube Cloud analyses the branch
+   repo drained ──► push graveyard-shift/<date> ──► open a pull request ──► SonarQube Cloud analyses it
                    │
                    ▼
    queue empty before the deadline ──► patrol: wait, rescan SonarQube, queue new issues
@@ -43,8 +43,8 @@ targets.json ──► plan: clone each repo, run its checks on main, pull open 
 | Part | Role |
 | --- | --- |
 | **Tirion** | Every code change. Headless: `tirion --prompt … --format result-json --prompt-permission-mode fail-on-ask`. One issue, one file, no behavior change. |
-| **Omega** (`@future-agi/omega-core`) | The crew: a triager agent and a verifier agent with JSON output schemas and retries (`defineCrew`), plus the durable work queue (`createWorkQueue`) that the whole night runs on. |
-| **SonarQube Cloud** | The source of work and the referee. Issues come from it; after the push it analyses the shift branch, and the report shows bugs, vulnerabilities and smells before and after, plus any kept fix it still flags. |
+| **Omega** (`@future-agi/omega-core`) | The crew: a triager agent and a verifier agent with JSON output schemas and retries (`defineCrew`), plus the durable work queue (`createWorkQueue`) that the whole shift runs on. |
+| **SonarQube Cloud** | The source of work and the referee. Issues come from it; after the push it analyses the pull request, and the report shows the quality gate on main and on the pull request, plus any new issue our own fixes introduced. |
 
 ### Why you can trust a kept change
 
@@ -57,7 +57,7 @@ A change is kept only if all of these hold:
 5. The diff did not change between the checks and the commit.
 6. The verifier approved the diff.
 
-Anything else is reverted with `git reset --hard` to the last good commit, and the reason goes into the log and the report. Nothing is merged: the output is a branch you review.
+Anything else is reverted with `git reset --hard` to the last good commit, and the reason goes into the log and the report. Nothing is merged by the crew: the output is a pull request, SonarQube Cloud reports its quality gate on it, and a person decides. A pull request with a failing gate is listed as failing in the report, not hidden.
 
 ### Pull the plug
 
@@ -75,7 +75,20 @@ Requirements: Node 22+, git, Tirion on `PATH`, an OpenRouter key, SonarQube Clou
 
 ```bash
 npm install
-cp .env.local.example .env.local   # put OPENROUTER_API_KEY in it
+cp .env.local.example .env.local   # then fill in the keys
+```
+
+| Key in `.env.local` | Needed for |
+| --- | --- |
+| `OPENROUTER_API_KEY` | Always. The models behind Omega and Tirion. |
+| `SONAR_TOKEN` | Private SonarQube projects. Public ones work without it. |
+| `GITHUB_TOKEN` | Opening pull requests. Fine-grained token on the target repos: Pull requests read and write, Contents read. Without it the crew only pushes branches. |
+
+The SonarQube and GitHub tokens are not passed to Tirion or to the target repos' npm scripts.
+
+```bash
+# check the setup: tests and types
+npm test && npm run typecheck
 ```
 
 List the repos in `targets.json`:
@@ -90,15 +103,18 @@ List the repos in `targets.json`:
 # a short dry run: one repo, three issues, nothing pushed
 npm run shift -- run --shift dry1 --only my-app --max 3 --hours 1 --no-push
 
-# the real night: 8 hours, restarted on crash, with a random kill -9 between 20 and 60 minutes in
-sh scripts/supervise.sh 2026-12-22 8 &
-sh scripts/chaos-kill.sh 2026-12-22 20 60 &
+# the real shift: 8 hours, restarted on crash, with a random kill -9 between 20 and 60 minutes in
+sh scripts/supervise.sh 2026-12-23 8 &
+sh scripts/chaos-kill.sh 2026-12-23 20 60 &
 
 # the Morning Report
-npm run shift -- report --shift 2026-12-22
+npm run shift -- report --shift 2026-12-23
+
+# how far along a running shift is
+npm run shift -- status --shift 2026-12-23
 ```
 
-Settings: `GS_MODEL` (Omega crew model, default `openrouter:deepseek/deepseek-v4-flash`), `GS_TIRION_MODEL` (Tirion model, default `deepseek/deepseek-v4-flash`), `GS_PATROL_MIN` (minutes between patrol rescans, default 30).
+Settings: `GS_MODEL` (Omega crew model, default `openrouter:deepseek/deepseek-v4-flash`), `GS_TIRION_MODEL` (Tirion model, default `deepseek/deepseek-v4-flash`), `GS_PATROL_MIN` (minutes between patrol rescans, default 30), `GS_ANALYSIS_WAIT_MIN` (how long to wait for a SonarQube analysis, default 3), `GS_GITHUB_OWNER` (the account that owns the target repos).
 
 ## Repo map
 
@@ -108,10 +124,12 @@ Settings: `GS_MODEL` (Omega crew model, default `openrouter:deepseek/deepseek-v4
 | `src/pipeline.ts` | One issue: triage, Tirion, gates, verify, commit or revert |
 | `src/crew.ts` | The Omega triager and verifier |
 | `src/tirion.ts` | Headless Tirion runner and the fix prompt |
-| `src/sonar.ts` | SonarQube Cloud API client and the wait for branch analysis |
+| `src/sonar.ts` | SonarQube Cloud API client and the wait for analysis |
+| `src/github.ts` | Opens or reuses the pull request for a shift branch |
+| `src/status.ts` | Progress of a running shift |
 | `src/report.ts` | Morning Report (Markdown, HTML, JSON) from the run log |
 | `scripts/` | Supervisor, chaos kill, smoke tests |
-| `runs/<date>/` | Each night's report, full timestamped log and supervisor log |
+| `runs/<date>/` | Each shift's report, full timestamped log and supervisor log |
 
 All times in logs and reports are UTC.
 

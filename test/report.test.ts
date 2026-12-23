@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LoggedEvent } from "../src/log.js";
-import { renderHtml, renderMarkdown, summarize } from "../src/report.js";
+import { needsYou, crewNotes, renderHtml, renderMarkdown, summarize, type Summary } from "../src/report.js";
 import type { ShiftMeta } from "../src/shift.js";
 
 const counts = (s: number) => ({ bugs: 1, vulnerabilities: 0, code_smells: s, security_hotspots: 2 });
@@ -48,7 +48,7 @@ describe("report", () => {
 
   it("markdown headline uses computed numbers", () => {
     const md = renderMarkdown(summarize(events, meta, supervisor));
-    expect(md).toContain("Overnight, Graveyard Shift fixed 2 of 4 SonarQube issues across 1 repo.");
+    expect(md).toContain("While you were away, Graveyard Shift fixed 2 of 4 SonarQube issues across 1 repo.");
     expect(md).toContain("Every kept change passed the repo's own checks.");
     expect(md).toContain("ERROR → OK");
   });
@@ -115,5 +115,112 @@ describe("report", () => {
     const s = summarize(evil, meta, supervisor);
     const out = renderMarkdown(s) + renderHtml(s);
     expect(out).not.toMatch(/sqp_[a-z0-9]+|sk-or-[a-z0-9-]+|squ_[a-z0-9]+/i);
+  });
+
+  describe("needsYou", () => {
+    it("returns lines for ERROR, unknown, OK and skipped", () => {
+      const s: Summary = {
+        shiftId: "test",
+        repos: [
+          {
+            repo: "errorRepo", planned: 0, openIssues: 0, attempted: 0, kept: 0, skipped: 0,
+            reverted: {}, gate: [], excluded: [],
+            before: { counts: counts(0), gate: { status: "OK", conditions: [] } },
+            compareUrl: "",
+            pr: { number: 3, url: "https://..." },
+            after: { counts: counts(10), gate: { status: "ERROR", conditions: [] }, scanOk: true },
+            keptList: [], revertedList: [],
+          },
+          {
+            repo: "okRepo", planned: 0, openIssues: 0, attempted: 0, kept: 0, skipped: 0,
+            reverted: {}, gate: [], excluded: [],
+            before: { counts: counts(0), gate: { status: "OK", conditions: [] } },
+            compareUrl: "",
+            pr: { number: 7, url: "https://..." },
+            after: { counts: counts(5), gate: { status: "OK", conditions: [] }, scanOk: true },
+            keptList: [], revertedList: [],
+          },
+          {
+            repo: "unknownRepo", planned: 0, openIssues: 0, attempted: 0, kept: 0, skipped: 0,
+            reverted: {}, gate: [], excluded: [],
+            before: { counts: counts(0), gate: { status: "OK", conditions: [] } },
+            compareUrl: "",
+            pr: { number: 11, url: "https://..." },
+            keptList: [], revertedList: [],
+          },
+        ],
+        totals: { repos: 3, planned: 0, attempted: 0, kept: 0, reverted: 0, skipped: 1 },
+        wallClock: "0 min", timeline: [], costUsd: 0, tirionRuns: 0,
+        patrol: { rounds: 0, found: 0, retries: 0, refereeOpen: 0 },
+      };
+      expect(needsYou(s)).toEqual([
+        "Fix first: errorRepo PR #3 did not pass the SonarQube quality gate.",
+        "Wait: unknownRepo PR #11 has no SonarQube result yet.",
+        "Ready to review: 1 pull request passed the quality gate (okRepo #7).",
+        "Left for a human: 1 issue the triager did not think were safe one-file fixes.",
+      ]);
+    });
+
+    it("returns empty array when nothing needs attention", () => {
+      const s: Summary = {
+        shiftId: "test", repos: [],
+        totals: { repos: 0, planned: 0, attempted: 0, kept: 0, reverted: 0, skipped: 0 },
+        wallClock: "0 min", timeline: [], costUsd: 0, tirionRuns: 0,
+        patrol: { rounds: 0, found: 0, retries: 0, refereeOpen: 0 },
+      };
+      expect(needsYou(s)).toEqual([]);
+    });
+  });
+
+  describe("crewNotes", () => {
+    it("includes triager, tirion, verifier and plug when counts are non-zero", () => {
+      const s: Summary = {
+        shiftId: "test",
+        repos: [
+          {
+            repo: "r", planned: 0, openIssues: 0, attempted: 0, kept: 0, skipped: 0,
+            reverted: { verifier_rejected: 2 }, gate: [], excluded: [],
+            before: { counts: counts(0), gate: { status: "OK", conditions: [] } },
+            compareUrl: "", keptList: [], revertedList: [],
+          },
+        ],
+        totals: { repos: 1, planned: 0, attempted: 0, kept: 0, reverted: 2, skipped: 3 },
+        wallClock: "0 min",
+        timeline: [{ at: "x", what: "pull-the-plug: shift process killed with kill -9" }],
+        costUsd: 0.05, tirionRuns: 4,
+        patrol: { rounds: 0, found: 0, retries: 0, refereeOpen: 0 },
+      };
+      expect(crewNotes(s)).toEqual([
+        "Triager: I said no to 3 issues. Sorry, those are yours.",
+        "Tirion: 4 runs, reported cost $0.05. No coffee breaks.",
+        "Verifier: 2 edits passed every test and I still threw them out. Green is not the same as right.",
+        "The plug: pulled 1 time. We noticed. We carried on.",
+      ]);
+    });
+
+    it("leaves out notes when their count is zero", () => {
+      const s: Summary = {
+        shiftId: "test", repos: [],
+        totals: { repos: 0, planned: 0, attempted: 0, kept: 0, reverted: 0, skipped: 0 },
+        wallClock: "0 min", timeline: [], costUsd: 0, tirionRuns: 0,
+        patrol: { rounds: 0, found: 0, retries: 0, refereeOpen: 0 },
+      };
+      expect(crewNotes(s)).toEqual([]);
+    });
+  });
+
+  it("markdown includes Needs you and Notes from the crew sections", () => {
+    const md = renderMarkdown(summarize(events, meta, supervisor));
+    expect(md).toContain("## Needs you");
+    expect(md).toContain("## Notes from the crew");
+    expect(md).toContain("Left for a human: 1 issue");
+    expect(md).toContain("Triager: I said no");
+  });
+
+  it("html includes Needs you and Notes from the crew sections", () => {
+    const html = renderHtml(summarize(events, meta, supervisor));
+    expect(html).toContain("Needs you</h2>");
+    expect(html).toContain("Notes from the crew</h2>");
+    expect(html).toContain("Left for a human: 1 issue");
   });
 });

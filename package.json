@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "An Omega crew that fixes SonarQube issues overnight with Tirion.",
+  "description": "An Omega crew that fixes SonarQube issues unattended with Tirion.",
   "license": "MIT",
   "engines": {
     "node": ">=22"
