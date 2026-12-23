@@ -181,7 +181,7 @@ export function needsYou(s: Summary): string[] {
     lines.push(`Ready to review: ${okRepos.length} pull request${okRepos.length === 1 ? "" : "s"} passed the quality gate (${details}).`);
   }
   if (s.totals.skipped > 0) {
-    lines.push(`Left for a human: ${s.totals.skipped} issue${s.totals.skipped === 1 ? "" : "s"} the triager did not think were safe one-file fixes.`);
+    lines.push(`Left for a human: ${s.totals.skipped} issue${s.totals.skipped === 1 ? "" : "s"} the triager did not call a safe one-file fix.`);
   }
   return lines;
 }
