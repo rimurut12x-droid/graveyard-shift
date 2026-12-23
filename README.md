@@ -6,6 +6,18 @@ Graveyard Shift is an unattended crew that works through the SonarQube Cloud iss
 
 Built for the WeMakeDevs Night Shift hackathon. [SonarQube Cloud project](https://sonarcloud.io/project/overview?id=rimurut12x-droid_graveyard-shift)
 
+## The real run
+
+Shift `2026-12-23`, 05:21 to 13:20 UTC: 8 hours unattended on 14 of our own repos.
+
+- 153 issues: 81 fixes kept, 9 reverted, 63 left for a human.
+- 105 Tirion runs, $0.43 reported cost.
+- One `kill -9` in the middle of an issue at 06:13:57 UTC. The shift resumed at 06:14:04, and none of the 105 finished issues was redone.
+- The first pass over the queue took about 93 minutes. After that the crew patrolled: 11 rescans, 2 new issues, 15 retries. The last fix landed at about 08:26 UTC, and later rescans found nothing new to do.
+- 12 of 14 pull requests passed the SonarQube quality gate. [tapesight #1](https://github.com/rimurut12x-droid/tapesight/pull/1) and [elfworks #1](https://github.com/rimurut12x-droid/elfworks/pull/1) did not. On elfworks, the open finding is one the pull request itself introduced.
+
+Read the [Morning Report](runs/2026-12-23/morning-report.md) or the [full log](runs/2026-12-23/log.jsonl).
+
 ## How a shift works
 
 ```
@@ -69,7 +81,7 @@ The shift is built to be killed. `scripts/chaos-kill.sh` sends `kill -9` to the 
 
 Each restart shows in the report timeline with its UTC time.
 
-**Try it yourself.** One command, about three minutes. It needs Tirion on `PATH` and an OpenRouter key. No SonarQube token, no GitHub token, and nothing is pushed:
+**Try it yourself.** One command, three to seven minutes in our runs. It needs Tirion on `PATH` and an OpenRouter key. No SonarQube token, no GitHub token, and nothing is pushed:
 
 ```bash
 npm install
